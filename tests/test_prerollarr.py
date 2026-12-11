@@ -1,7 +1,8 @@
+import base64
 import os
 import tempfile
 import unittest
-from datetime import date
+from datetime import date, datetime
 from unittest.mock import MagicMock, patch
 
 import yaml
@@ -71,6 +72,8 @@ class PreRollarrTestCase(unittest.TestCase):
             'fallback_reason': None,
         })
         main.sync_state['last_sync'] = None
+        main.sync_state['last_pushed_preroll'] = None
+        main.sync_state['last_skipped'] = False
 
         self.client = main.app.test_client()
 
@@ -278,14 +281,14 @@ class PreRollarrTestCase(unittest.TestCase):
         for idx, info in enumerate(analysis):
             self.assertFalse(info['completely_shadowed'], f"Event {events[idx]['name']} is completely shadowed")
 
-        # Ensure every event in fallback_config.yaml wins priority resolution on at least 1 day of a leap year
+        # Ensure every event in fallback_config.yaml wins priority resolution on at least 1 day of 2026
         seen_indices = set()
-        for day_ord in range(date(2024, 1, 1).toordinal(), date(2024, 12, 31).toordinal() + 1):
+        for day_ord in range(date(2026, 1, 1).toordinal(), date(2026, 12, 31).toordinal() + 1):
             d = date.fromordinal(day_ord)
             matched = [
                 (idx, main._get_event_priority(ev))
                 for idx, ev in enumerate(events)
-                if main._is_date_in_range(d, ev['start_date'], ev['end_date'])
+                if main._is_event_active_on_date(ev, d)
             ]
             if matched:
                 matched.sort(key=lambda item: (-item[1], item[0]))
@@ -485,6 +488,168 @@ class PreRollarrTestCase(unittest.TestCase):
         mock_get.return_value = MagicMock(status_code=401)
         res_unauth = self.client.post('/api/test-plex')
         self.assertFalse(res_unauth.get_json()['ok'])
+
+    # ——— Midnight Polling, Redundant Sync Skip, Movable Holidays, One-Time, Media, Drift & Auth ———
+
+    def test_seconds_until_next_run_clamps_to_midnight(self):
+        # Far from midnight: sleeps full interval
+        noon = datetime(2026, 6, 10, 12, 0, 0)
+        self.assertEqual(main._seconds_until_next_run(21600, now=noon), 21600.0)
+
+        # 10 minutes before midnight: clamps to 10m + 5s = 605s
+        late = datetime(2026, 6, 10, 23, 50, 0)
+        self.assertEqual(main._seconds_until_next_run(21600, now=late), 605.0)
+
+    @patch('main.requests.put')
+    def test_scheduled_update_skips_unchanged_prerolls(self, mock_put):
+        mock_put.return_value = MagicMock(status_code=200)
+
+        first = main.update_prerolls(force=False)
+        self.assertTrue(first['ok'])
+        self.assertFalse(first['skipped'])
+        self.assertEqual(mock_put.call_count, 1)
+
+        second = main.update_prerolls(force=False)
+        self.assertTrue(second['ok'])
+        self.assertTrue(second['skipped'])
+        self.assertEqual(mock_put.call_count, 1)
+
+        forced = main.update_prerolls(force=True)
+        self.assertTrue(forced['ok'])
+        self.assertFalse(forced['skipped'])
+        self.assertEqual(mock_put.call_count, 2)
+
+    def test_movable_holidays_and_one_time_events(self):
+        self.assertEqual(main._compute_easter_sunday(2024), date(2024, 3, 31))
+        self.assertEqual(main._compute_easter_sunday(2025), date(2025, 4, 20))
+        self.assertEqual(main._compute_easter_sunday(2026), date(2026, 4, 5))
+        self.assertEqual(main._compute_easter_sunday(2027), date(2027, 3, 28))
+
+        self.assertEqual(main._compute_holiday_date('good_friday', 2026), date(2026, 4, 3))
+        self.assertEqual(main._compute_holiday_date('ascension', 2026), date(2026, 5, 14))
+        self.assertEqual(main._compute_holiday_date('pentecost', 2026), date(2026, 5, 24))
+        self.assertEqual(main._compute_holiday_date('mothers_day', 2026), date(2026, 5, 10))
+        self.assertEqual(main._compute_holiday_date('thanksgiving_us', 2026), date(2026, 11, 26))
+        self.assertEqual(main._compute_holiday_date('advent_1', 2026), date(2026, 11, 29))
+
+        cfg = {
+            'paths': {'root_path': self.root_dir, 'plex_path': '/plex/PreRoll'},
+            'always': [{'name': 'Default', 'patterns': ['/']}],
+            'events': [
+                {
+                    'name': 'Easter',
+                    'holiday': 'easter',
+                    'offset_start': -7,
+                    'offset_end': 1,
+                    'patterns': ['/xmas'],
+                    'priority': 10,
+                },
+                {
+                    'name': 'OneTime2026',
+                    'start_date': '2026-06-14',
+                    'end_date': '2026-06-14',
+                    'patterns': ['/halloween'],
+                    'priority': 10,
+                },
+            ],
+        }
+        # Easter 2026 is Apr 5 -> active Mar 29 .. Apr 6
+        self.assertEqual(main._resolve_active_state(cfg, today=date(2026, 3, 29))['event_name'], 'Easter')
+        self.assertEqual(main._resolve_active_state(cfg, today=date(2026, 4, 6))['event_name'], 'Easter')
+        self.assertEqual(main._resolve_active_state(cfg, today=date(2026, 4, 7))['event_name'], 'Default')
+
+        # One-time event matches in 2026, not 2027
+        self.assertEqual(main._resolve_active_state(cfg, today=date(2026, 6, 14))['event_name'], 'OneTime2026')
+        self.assertEqual(main._resolve_active_state(cfg, today=date(2027, 6, 14))['event_name'], 'Default')
+
+    @patch('main.requests.put')
+    def test_api_movable_holiday_crud(self, mock_put):
+        mock_put.return_value = MagicMock(status_code=200)
+
+        res_bad = self.client.post('/api/events', json={
+            'name': 'BadHoliday',
+            'holiday': 'unknown_holiday',
+            'patterns': ['/xmas'],
+        })
+        self.assertEqual(res_bad.status_code, 400)
+
+        res_bad_offset = self.client.post('/api/events', json={
+            'name': 'BadOffset',
+            'holiday': 'easter',
+            'offset_start': 5,
+            'offset_end': 1,
+            'patterns': ['/xmas'],
+        })
+        self.assertEqual(res_bad_offset.status_code, 400)
+
+        res_ok = self.client.post('/api/events', json={
+            'name': 'DynamicEaster',
+            'holiday': 'easter',
+            'offset_start': -2,
+            'offset_end': 1,
+            'patterns': ['/xmas'],
+            'priority': 5,
+        })
+        self.assertEqual(res_ok.status_code, 201)
+        cfg = main.load_config()
+        self.assertEqual(cfg['events'][2]['holiday'], 'easter')
+        self.assertEqual(cfg['events'][2]['offset_start'], -2)
+
+    def test_api_media_streaming_and_security(self):
+        res_ok = self.client.get('/api/media?path=/xmas/xmas_2.mp4')
+        self.assertEqual(res_ok.status_code, 200)
+        res_ok.close()
+
+        # Non-video & traversal rejected
+        self.assertEqual(self.client.get('/api/media?path=/xmas/readme.nfo').status_code, 404)
+        self.assertEqual(self.client.get('/api/media?path=../../etc/passwd').status_code, 400)
+        self.assertEqual(self.client.get('/api/media').status_code, 400)
+
+    @patch('main.requests.get')
+    def test_api_plex_status_in_sync_and_drift(self, mock_get):
+        state = main._resolve_active_state(main.load_config())
+        sep = ',' if state['mode'] == 'sequential' else ';'
+        expected = sep.join(state['files'])
+
+        mock_in_sync = MagicMock(status_code=200)
+        mock_in_sync.json.return_value = {
+            'MediaContainer': {
+                'Setting': [{'id': 'CinemaTrailersPrerollID', 'value': expected}],
+            },
+        }
+        mock_get.return_value = mock_in_sync
+        res1 = self.client.get('/api/plex-status')
+        self.assertEqual(res1.status_code, 200)
+        self.assertTrue(res1.get_json()['in_sync'])
+
+        mock_drift = MagicMock(status_code=200)
+        mock_drift.json.return_value = {
+            'MediaContainer': {
+                'Setting': [{'id': 'CinemaTrailersPrerollID', 'value': '/other/file.mp4'}],
+            },
+        }
+        mock_get.return_value = mock_drift
+        res2 = self.client.get('/api/plex-status')
+        self.assertEqual(res2.status_code, 200)
+        self.assertFalse(res2.get_json()['in_sync'])
+
+    def test_optional_basic_auth(self):
+        with patch.dict(os.environ, {'AUTH_USER': 'admin', 'AUTH_PASS': 's3cr3t'}):
+            # Health endpoint stays open for Docker HEALTHCHECK
+            self.assertEqual(self.client.get('/api/health').status_code, 200)
+            # Protected routes reject missing/bad creds
+            self.assertEqual(self.client.get('/api/config').status_code, 401)
+            bad_token = base64.b64encode(b'admin:wrong').decode('ascii')
+            self.assertEqual(
+                self.client.get('/api/config', headers={'Authorization': f'Basic {bad_token}'}).status_code,
+                401,
+            )
+            # Valid creds succeed
+            ok_token = base64.b64encode(b'admin:s3cr3t').decode('ascii')
+            self.assertEqual(
+                self.client.get('/api/config', headers={'Authorization': f'Basic {ok_token}'}).status_code,
+                200,
+            )
 
 
 if __name__ == '__main__':

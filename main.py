@@ -1,5 +1,6 @@
 import calendar
 import errno
+import hmac
 import logging
 import os
 import re
@@ -7,11 +8,11 @@ import shutil
 import tempfile
 import threading
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import requests
 import yaml
-from flask import Flask, jsonify, render_template, request as flask_request, send_file
+from flask import Flask, jsonify, render_template, request as flask_request, send_file, send_file
 
 # Configure logging
 LOG_LEVEL_NAME = os.getenv('LOG_LEVEL', 'INFO').upper()
@@ -33,6 +34,17 @@ DATE_PATTERN = re.compile(r'^(YYYY|\d{4})-(\d{2})-(\d{2})$')
 REF_LEAP_YEAR = 2024
 MIN_PRIORITY = -1000
 MAX_PRIORITY = 1000
+MIN_HOLIDAY_OFFSET = -60
+MAX_HOLIDAY_OFFSET = 60
+HOLIDAY_RULES = {
+    'easter': 'Easter Sunday',
+    'good_friday': 'Good Friday',
+    'ascension': 'Ascension / Father\'s Day (DE)',
+    'pentecost': 'Pentecost Sunday',
+    'mothers_day': 'Mother\'s Day',
+    'thanksgiving_us': 'Thanksgiving (US)',
+    'advent_1': '1st Advent',
+}
 
 config_lock = threading.RLock()
 sync_state_lock = threading.Lock()
@@ -40,6 +52,8 @@ sync_state = {
     'last_sync': None,
     'last_success': None,
     'last_error': None,
+    'last_pushed_preroll': None,
+    'last_skipped': False,
     'active_event': None,
     'active_files': [],
     'active_mode': 'random',
@@ -155,11 +169,12 @@ def _map_to_plex_path(local_file_path, real_root, plex_path):
     return f"{base_plex}/{rel_posix}"
 
 
-def get_plex_mapped_files(root_path, plex_path, patterns):
-    """Discover video files matching patterns under root_path and map them to plex_path."""
-    final_paths = []
+def get_mapped_media_entries(root_path, plex_path, patterns):
+    """Discover video files matching patterns and return metadata dicts with plex_path and rel_path."""
+    entries_out = []
+    seen_plex = set()
     if not patterns:
-        return final_paths
+        return entries_out
 
     for pattern in patterns:
         is_safe, candidate, real_root = _is_safe_subpath(root_path, pattern)
@@ -181,12 +196,34 @@ def get_plex_mapped_files(root_path, plex_path, patterns):
                     continue
                 local_file_path = os.path.join(candidate, item)
                 if os.path.isfile(local_file_path):
-                    final_paths.append(_map_to_plex_path(local_file_path, real_root, plex_path))
+                    mapped = _map_to_plex_path(local_file_path, real_root, plex_path)
+                    if mapped not in seen_plex:
+                        seen_plex.add(mapped)
+                        rel_posix = '/' + os.path.relpath(local_file_path, real_root).replace(os.sep, '/')
+                        entries_out.append({
+                            'name': item,
+                            'rel_path': rel_posix,
+                            'plex_path': mapped,
+                        })
         elif os.path.isfile(candidate):
-            if _is_video_file(os.path.basename(candidate)):
-                final_paths.append(_map_to_plex_path(candidate, real_root, plex_path))
+            base_name = os.path.basename(candidate)
+            if _is_video_file(base_name):
+                mapped = _map_to_plex_path(candidate, real_root, plex_path)
+                if mapped not in seen_plex:
+                    seen_plex.add(mapped)
+                    rel_posix = '/' + os.path.relpath(candidate, real_root).replace(os.sep, '/')
+                    entries_out.append({
+                        'name': base_name,
+                        'rel_path': rel_posix,
+                        'plex_path': mapped,
+                    })
 
-    return list(dict.fromkeys(final_paths))
+    return entries_out
+
+
+def get_plex_mapped_files(root_path, plex_path, patterns):
+    """Discover video files matching patterns under root_path and map them to plex_path."""
+    return [entry['plex_path'] for entry in get_mapped_media_entries(root_path, plex_path, patterns)]
 
 
 def _is_valid_date_str(date_str):
@@ -231,16 +268,121 @@ def _is_date_in_range(today, start_str, end_str):
     return today >= start_date or today <= end_date
 
 
-def _date_intervals_in_ref_year(start_str, end_str):
-    """Return 1 or 2 (start, end) date intervals in REF_LEAP_YEAR for overlap checks."""
-    start_date = _parse_event_date(start_str, REF_LEAP_YEAR)
-    end_date = _parse_event_date(end_str, REF_LEAP_YEAR)
+def _date_intervals_in_ref_year(start_str, end_str, year=REF_LEAP_YEAR):
+    """Return 1 or 2 (start, end) date intervals in the given year for overlap checks."""
+    start_clean = (start_str or '').strip()
+    end_clean = (end_str or '').strip()
+    start_date = _parse_event_date(start_clean, year)
+    end_date = _parse_event_date(end_clean, year)
+
+    if not start_clean.startswith('YYYY-') and not end_clean.startswith('YYYY-'):
+        year_start = date(year, 1, 1)
+        year_end = date(year, 12, 31)
+        clamped_start = max(start_date, year_start)
+        clamped_end = min(end_date, year_end)
+        return [(clamped_start, clamped_end)] if clamped_start <= clamped_end else []
+
     if start_date <= end_date:
         return [(start_date, end_date)]
     return [
-        (start_date, date(REF_LEAP_YEAR, 12, 31)),
-        (date(REF_LEAP_YEAR, 1, 1), end_date),
+        (start_date, date(year, 12, 31)),
+        (date(year, 1, 1), end_date),
     ]
+
+
+def _compute_easter_sunday(year):
+    """Compute Gregorian Easter Sunday using the Anonymous Gregorian algorithm."""
+    a = year % 19
+    b = year // 100
+    c = year % 100
+    d = b // 4
+    e = b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i = c // 4
+    k = c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    month = (h + l - 7 * m + 114) // 31
+    day = ((h + l - 7 * m + 114) % 31) + 1
+    return date(year, month, day)
+
+
+def _nth_weekday_of_month(year, month, weekday, n):
+    """Return the n-th (1-based) occurrence of weekday (0=Mon..6=Sun) in the given month."""
+    first = date(year, month, 1)
+    offset = (weekday - first.weekday()) % 7
+    return first + timedelta(days=offset + (n - 1) * 7)
+
+
+def _compute_holiday_date(holiday_key, year):
+    """Resolve a movable holiday key to a concrete date in the given year."""
+    if holiday_key == 'easter':
+        return _compute_easter_sunday(year)
+    if holiday_key == 'good_friday':
+        return _compute_easter_sunday(year) - timedelta(days=2)
+    if holiday_key == 'ascension':
+        return _compute_easter_sunday(year) + timedelta(days=39)
+    if holiday_key == 'pentecost':
+        return _compute_easter_sunday(year) + timedelta(days=49)
+    if holiday_key == 'mothers_day':
+        return _nth_weekday_of_month(year, 5, 6, 2)
+    if holiday_key == 'thanksgiving_us':
+        return _nth_weekday_of_month(year, 11, 3, 4)
+    if holiday_key == 'advent_1':
+        dec24 = date(year, 12, 24)
+        days_back = (dec24.weekday() + 1) % 7
+        advent4 = dec24 - timedelta(days=days_back)
+        return advent4 - timedelta(days=21)
+    raise ValueError(f"Unknown holiday rule: {holiday_key!r}")
+
+
+def _get_event_offset(event, key):
+    if not isinstance(event, dict):
+        return 0
+    raw = event.get(key, 0)
+    if isinstance(raw, bool) or not isinstance(raw, int):
+        return 0
+    return max(MIN_HOLIDAY_OFFSET, min(MAX_HOLIDAY_OFFSET, raw))
+
+
+def _validate_offset(value, default=0):
+    if value is None:
+        return default, None
+    if isinstance(value, bool) or not isinstance(value, int) or not (MIN_HOLIDAY_OFFSET <= value <= MAX_HOLIDAY_OFFSET):
+        return None, f"Offset must be an integer between {MIN_HOLIDAY_OFFSET} and {MAX_HOLIDAY_OFFSET}."
+    return value, None
+
+
+def _resolve_event_date_range(event, year):
+    """Return concrete (start_date, end_date) for an event in the given year."""
+    holiday_key = event.get('holiday')
+    if holiday_key:
+        base = _compute_holiday_date(holiday_key, year)
+        off_start = _get_event_offset(event, 'offset_start')
+        off_end = _get_event_offset(event, 'offset_end')
+        if off_start > off_end:
+            raise ValueError("offset_start cannot be greater than offset_end")
+        return base + timedelta(days=off_start), base + timedelta(days=off_end)
+
+    return (
+        _parse_event_date(event.get('start_date', ''), year),
+        _parse_event_date(event.get('end_date', ''), year),
+    )
+
+
+def _is_event_active_on_date(event, target_date):
+    """Check if an event (fixed, recurring, cross-year, or movable holiday) matches target_date."""
+    if not isinstance(event, dict):
+        return False
+    if event.get('holiday'):
+        for check_year in (target_date.year - 1, target_date.year, target_date.year + 1):
+            start_d, end_d = _resolve_event_date_range(event, check_year)
+            if start_d <= target_date <= end_d:
+                return True
+        return False
+    return _is_date_in_range(target_date, event.get('start_date', ''), event.get('end_date', ''))
 
 
 def _get_event_priority(event):
@@ -263,7 +405,7 @@ def _validate_priority(value, default=0):
 
 
 def _intervals_to_ordinal_set(intervals):
-    """Expand list of (start_date, end_date) intervals in REF_LEAP_YEAR to day ordinals."""
+    """Expand list of (start_date, end_date) intervals to day ordinals."""
     days = set()
     for start_d, end_d in intervals:
         for ord_val in range(start_d.toordinal(), end_d.toordinal() + 1):
@@ -271,8 +413,29 @@ def _intervals_to_ordinal_set(intervals):
     return days
 
 
-def _analyze_overlaps(events):
+def _event_ordinal_set_for_year(event, year):
+    """Return the set of day ordinals within `year` where `event` is active."""
+    if event.get('holiday'):
+        year_start = date(year, 1, 1)
+        year_end = date(year, 12, 31)
+        intervals = []
+        for check_year in (year - 1, year, year + 1):
+            start_d, end_d = _resolve_event_date_range(event, check_year)
+            clamped_start = max(start_d, year_start)
+            clamped_end = min(end_d, year_end)
+            if clamped_start <= clamped_end:
+                intervals.append((clamped_start, clamped_end))
+        return _intervals_to_ordinal_set(intervals)
+
+    intervals = _date_intervals_in_ref_year(event.get('start_date', ''), event.get('end_date', ''), year=year)
+    return _intervals_to_ordinal_set(intervals)
+
+
+def _analyze_overlaps(events, ref_year=None):
     """Analyze priority-aware overlaps and complete shadowing for all events."""
+    if ref_year is None:
+        ref_year = datetime.now().year
+
     parsed_days = []
     priorities = []
     for ev in events:
@@ -281,8 +444,7 @@ def _analyze_overlaps(events):
             parsed_days.append(None)
             continue
         try:
-            intervals = _date_intervals_in_ref_year(ev.get('start_date', ''), ev.get('end_date', ''))
-            parsed_days.append(_intervals_to_ordinal_set(intervals))
+            parsed_days.append(_event_ordinal_set_for_year(ev, ref_year))
         except ValueError:
             parsed_days.append(None)
 
@@ -374,7 +536,7 @@ def _resolve_active_state(config, today=None):
         if not isinstance(event, dict) or event.get('enabled', True) is False:
             continue
         try:
-            matched = _is_date_in_range(today, event.get('start_date', ''), event.get('end_date', ''))
+            matched = _is_event_active_on_date(event, today)
         except ValueError as exc:
             logger.warning("Skipping event %r due to invalid date: %s", event.get('name'), exc)
             continue
@@ -393,8 +555,8 @@ def _resolve_active_state(config, today=None):
             event_mode = event.get('mode', 'random')
             if event_mode not in VALID_MODES:
                 event_mode = 'random'
-            event_files = get_plex_mapped_files(root_path, plex_path, event.get('patterns', []))
-            if event_files:
+            media_entries = get_mapped_media_entries(root_path, plex_path, event.get('patterns', []))
+            if media_entries:
                 reason = None
                 if skipped_empty:
                     skipped_str = ', '.join(f"'{n}'" for n in skipped_empty)
@@ -405,12 +567,13 @@ def _resolve_active_state(config, today=None):
                     'event_name': event_name,
                     'mode': event_mode,
                     'priority': prio,
-                    'files': event_files,
+                    'files': [m['plex_path'] for m in media_entries],
+                    'media': media_entries,
                     'fallback_reason': reason,
                 }
             skipped_empty.append(event_name)
 
-        default_files = get_plex_mapped_files(root_path, plex_path, default_patterns)
+        default_media = get_mapped_media_entries(root_path, plex_path, default_patterns)
         reason = f"Event '{top_matched_name}' matched by date, but no video files were found; falling back to Default."
         return {
             'active_index': -1,
@@ -418,27 +581,32 @@ def _resolve_active_state(config, today=None):
             'event_name': 'Default',
             'mode': default_mode,
             'priority': 0,
-            'files': default_files,
+            'files': [m['plex_path'] for m in default_media],
+            'media': default_media,
             'fallback_reason': reason,
         }
 
-    default_files = get_plex_mapped_files(root_path, plex_path, default_patterns)
+    default_media = get_mapped_media_entries(root_path, plex_path, default_patterns)
     return {
         'active_index': -1,
         'date_matched_index': -1,
         'event_name': 'Default',
         'mode': default_mode,
         'priority': 0,
-        'files': default_files,
+        'files': [m['plex_path'] for m in default_media],
+        'media': default_media,
         'fallback_reason': None,
     }
 
 
-def _record_sync_state(success, error, state):
+def _record_sync_state(success, error, state, pushed_preroll=None, skipped=False):
     with sync_state_lock:
         sync_state['last_sync'] = datetime.now().isoformat(timespec='seconds')
         sync_state['last_success'] = success
         sync_state['last_error'] = error
+        sync_state['last_skipped'] = skipped
+        if success and pushed_preroll is not None:
+            sync_state['last_pushed_preroll'] = pushed_preroll
         sync_state['active_event'] = state['event_name']
         sync_state['active_files'] = list(state['files'])
         sync_state['active_mode'] = state['mode']
@@ -451,6 +619,7 @@ def _get_sync_state_snapshot():
             'last_sync': sync_state['last_sync'],
             'last_success': sync_state['last_success'],
             'last_error': sync_state['last_error'],
+            'last_skipped': sync_state['last_skipped'],
             'active_event': sync_state['active_event'],
             'active_files': list(sync_state['active_files']),
             'active_mode': sync_state['active_mode'],
@@ -520,7 +689,42 @@ def test_plex_connection():
         return {'ok': False, 'error': str(exc)}
 
 
-def update_prerolls():
+def get_plex_current_preroll(server_url, token, verify_ssl=True, timeout=10.0):
+    """Fetch current CinemaTrailersPrerollID value from Plex preferences."""
+    if not server_url:
+        return {'ok': False, 'error': 'Plex URL is not configured.'}
+
+    headers = {
+        'X-Plex-Token': token or '',
+        'Accept': 'application/json',
+    }
+    try:
+        response = requests.get(
+            f"{server_url.rstrip('/')}/:/prefs",
+            headers=headers,
+            timeout=timeout,
+            verify=verify_ssl,
+        )
+        if response.status_code == 200:
+            try:
+                payload = response.json()
+            except ValueError:
+                return {'ok': False, 'error': 'Invalid JSON response from Plex.'}
+            settings = payload.get('MediaContainer', {}).get('Setting', [])
+            if isinstance(settings, dict):
+                settings = [settings]
+            for item in settings:
+                if isinstance(item, dict) and item.get('id') == 'CinemaTrailersPrerollID':
+                    return {'ok': True, 'value': item.get('value') or ''}
+            return {'ok': True, 'value': ''}
+        if response.status_code == 401:
+            return {'ok': False, 'error': 'Unauthorized (invalid X-Plex-Token).'}
+        return {'ok': False, 'error': f"HTTP {response.status_code}"}
+    except requests.RequestException as exc:
+        return {'ok': False, 'error': str(exc)}
+
+
+def update_prerolls(force=True):
     """Resolve active event/files and push updated pre-roll string to Plex."""
     config = load_config()
     plex_url, plex_token, verify_ssl, timeout = _get_plex_settings(config)
@@ -533,10 +737,11 @@ def update_prerolls():
     if not files:
         error_msg = "No video files found for active event or default patterns."
         logger.warning("[%s] %s Skipping update.", state['event_name'], error_msg)
-        _record_sync_state(False, error_msg, state)
+        _record_sync_state(False, error_msg, state, skipped=False)
         return {
             'ok': False,
             'error': error_msg,
+            'skipped': False,
             'event': state['event_name'],
             'files_count': 0,
             'files': [],
@@ -546,6 +751,31 @@ def update_prerolls():
 
     separator = ',' if state['mode'] == 'sequential' else ';'
     preroll_string = separator.join(files)
+
+    if not force:
+        with sync_state_lock:
+            unchanged = (
+                sync_state['last_success'] is True
+                and sync_state['last_pushed_preroll'] == preroll_string
+            )
+        if unchanged:
+            logger.info(
+                "[%s] Pre-rolls unchanged (%d file(s)); skipping Plex PUT.",
+                state['event_name'],
+                len(files),
+            )
+            _record_sync_state(True, None, state, pushed_preroll=preroll_string, skipped=True)
+            return {
+                'ok': True,
+                'error': None,
+                'skipped': True,
+                'event': state['event_name'],
+                'files_count': len(files),
+                'files': files,
+                'mode': state['mode'],
+                'fallback_reason': state['fallback_reason'],
+            }
+
     logger.info(
         "[%s] Setting Pre-rolls (%s, %d file(s)): %s",
         state['event_name'],
@@ -561,10 +791,11 @@ def update_prerolls():
         verify_ssl=verify_ssl,
         timeout=timeout,
     )
-    _record_sync_state(ok, error, state)
+    _record_sync_state(ok, error, state, pushed_preroll=preroll_string if ok else None, skipped=False)
     return {
         'ok': ok,
         'error': error,
+        'skipped': False,
         'event': state['event_name'],
         'files_count': len(files),
         'files': files,
@@ -573,8 +804,17 @@ def update_prerolls():
     }
 
 
+def _seconds_until_next_run(interval_seconds, now=None):
+    """Sleep at most until the next midnight (+5s) so date transitions happen on time."""
+    if now is None:
+        now = datetime.now()
+    next_midnight = datetime(now.year, now.month, now.day) + timedelta(days=1, seconds=5)
+    until_midnight = (next_midnight - now).total_seconds()
+    return max(5.0, min(float(interval_seconds), until_midnight))
+
+
 def main():
-    """Main polling loop - runs the update at configured intervals."""
+    """Main polling loop - runs the update at configured intervals and midnight."""
     raw_updates = os.getenv('UPDATES_PER_DAY', '4')
     try:
         updates_per_day = int(raw_updates)
@@ -587,15 +827,15 @@ def main():
     interval_seconds = max(60, (24 * 3600) // updates_per_day)
 
     logger.info("PreRollarr started. Config: %s", CONFIG_PATH)
-    logger.info("Will update %d time(s) per day (every %d seconds)", updates_per_day, interval_seconds)
+    logger.info("Will update %d time(s) per day (every %d seconds, midnight-aligned)", updates_per_day, interval_seconds)
 
     while True:
         try:
-            update_prerolls()
+            update_prerolls(force=False)
         except Exception as exc:
             logger.exception("Error during scheduled update: %s", exc)
 
-        time.sleep(interval_seconds)
+        time.sleep(_seconds_until_next_run(interval_seconds))
 
 
 # ——— Flask Web UI ———
@@ -634,6 +874,30 @@ def _validate_mode(mode, default='random'):
     return mode, None
 
 
+@app.before_request
+def _check_basic_auth():
+    """Enforce optional HTTP Basic Auth when AUTH_USER and AUTH_PASS are set."""
+    auth_user = os.getenv('AUTH_USER', '')
+    auth_pass = os.getenv('AUTH_PASS', '')
+    if not (auth_user and auth_pass):
+        return None
+    if flask_request.path == '/api/health':
+        return None
+
+    auth = flask_request.authorization
+    if (
+        auth is None
+        or not hmac.compare_digest(auth.username or '', auth_user)
+        or not hmac.compare_digest(auth.password or '', auth_pass)
+    ):
+        return (
+            'Authentication required',
+            401,
+            {'WWW-Authenticate': 'Basic realm="PreRollarr"'},
+        )
+    return None
+
+
 @app.route('/')
 def web_index():
     return render_template('index.html')
@@ -653,14 +917,59 @@ def api_health():
     return jsonify({'status': 'ok'})
 
 
+@app.route('/api/media')
+def api_media():
+    """Stream a validated video file under root_path for browser preview."""
+    rel_path = flask_request.args.get('path', '')
+    if not rel_path:
+        return jsonify({'error': 'Missing path parameter.'}), 400
+
+    config = load_config()
+    root_path, _ = _get_paths(config)
+    is_safe, candidate, _ = _is_safe_subpath(root_path, rel_path)
+    if not is_safe:
+        return jsonify({'error': 'Invalid media path.'}), 400
+    if not os.path.isfile(candidate) or not _is_video_file(os.path.basename(candidate)):
+        return jsonify({'error': 'Video file not found.'}), 404
+
+    return send_file(candidate, conditional=True)
+
+
+@app.route('/api/plex-status')
+def api_plex_status():
+    """Compare Plex's actual CinemaTrailersPrerollID with PreRollarr's expected value."""
+    config = load_config()
+    plex_url, plex_token, verify_ssl, timeout = _get_plex_settings(config)
+    state = _resolve_active_state(config)
+    separator = ',' if state['mode'] == 'sequential' else ';'
+    expected = separator.join(state['files'])
+
+    res = get_plex_current_preroll(plex_url, plex_token, verify_ssl=verify_ssl, timeout=timeout)
+    if not res['ok']:
+        return jsonify({
+            'ok': False,
+            'error': res['error'],
+            'expected': expected,
+        })
+
+    actual = res['value']
+    return jsonify({
+        'ok': True,
+        'in_sync': actual == expected,
+        'expected': expected,
+        'actual': actual,
+    })
+
+
 @app.route('/api/config')
 def api_config():
     """Return events, always-patterns, active state, overlap warnings, and sync status."""
     config = load_config()
     root_path, plex_path = _get_paths(config)
     raw_events = config.get('events') or []
-    overlap_info = _analyze_overlaps(raw_events)
-    state = _resolve_active_state(config)
+    today = datetime.now().date()
+    overlap_info = _analyze_overlaps(raw_events, ref_year=today.year)
+    state = _resolve_active_state(config, today=today)
 
     enriched_events = []
     for i, ev in enumerate(raw_events):
@@ -669,26 +978,48 @@ def api_config():
         mode = ev.get('mode', 'random')
         ev_copy['mode'] = mode if mode in VALID_MODES else 'random'
         ev_copy['priority'] = _get_event_priority(ev)
-        ev_files = get_plex_mapped_files(root_path, plex_path, ev.get('patterns', []))
-        ev_copy['file_count'] = len(ev_files)
+        ev_copy['holiday'] = ev.get('holiday') or None
+        ev_copy['offset_start'] = _get_event_offset(ev, 'offset_start')
+        ev_copy['offset_end'] = _get_event_offset(ev, 'offset_end')
+        ev_copy['recurring'] = bool(ev.get('holiday')) or str(ev.get('start_date', '')).startswith('YYYY-')
+
+        try:
+            res_start, res_end = _resolve_event_date_range(ev, today.year)
+            ev_copy['resolved_start_date'] = res_start.isoformat()
+            ev_copy['resolved_end_date'] = res_end.isoformat()
+        except ValueError:
+            ev_copy['resolved_start_date'] = None
+            ev_copy['resolved_end_date'] = None
+
+        ev_media = get_mapped_media_entries(root_path, plex_path, ev.get('patterns', []))
+        ev_copy['file_count'] = len(ev_media)
+        ev_copy['files'] = ev_media
         ev_copy['overlapped_by'] = overlap_info[i]['overlapped_by']
         ev_copy['completely_shadowed'] = overlap_info[i]['completely_shadowed']
         enriched_events.append(ev_copy)
 
     always_patterns = _get_default_patterns(config)
     always_mode = _get_default_mode(config)
-    always_files = get_plex_mapped_files(root_path, plex_path, always_patterns)
+    always_media = get_mapped_media_entries(root_path, plex_path, always_patterns)
+
+    holidays_meta = [
+        {'id': key, 'date': _compute_holiday_date(key, today.year).isoformat()}
+        for key in HOLIDAY_RULES
+    ]
 
     return jsonify({
         'events': enriched_events,
         'always': always_patterns,
         'always_mode': always_mode,
-        'always_file_count': len(always_files),
+        'always_file_count': len(always_media),
+        'always_files': always_media,
         'active_index': state['active_index'],
         'date_matched_index': state['date_matched_index'],
         'active_files': state['files'],
+        'active_media': state['media'],
         'fallback_reason': state['fallback_reason'],
         'sync_state': _get_sync_state_snapshot(),
+        'holidays': holidays_meta,
     })
 
 
@@ -748,19 +1079,44 @@ def api_test_plex():
 
 @app.route('/api/events', methods=['POST'])
 def api_add_event():
-    """Append a new event."""
+    """Append a new fixed-date or movable-holiday event."""
     data = flask_request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify({'error': 'Invalid JSON payload.'}), 400
 
     name = (data.get('name') or '').strip() if isinstance(data.get('name'), str) else ''
-    start_date = data.get('start_date')
-    end_date = data.get('end_date')
-    if not name or not start_date or not end_date or not data.get('patterns'):
+    if not name or not data.get('patterns'):
         return jsonify({'error': 'All fields are required.'}), 400
 
-    if not _is_valid_date_str(start_date) or not _is_valid_date_str(end_date):
-        return jsonify({'error': 'Dates must use YYYY-MM-DD format.'}), 400
+    holiday = data.get('holiday')
+    date_fields = {}
+    if holiday:
+        if not isinstance(holiday, str) or holiday not in HOLIDAY_RULES:
+            return jsonify({'error': 'Invalid holiday rule.'}), 400
+        off_start, err = _validate_offset(data.get('offset_start', 0), default=0)
+        if err:
+            return jsonify({'error': err}), 400
+        off_end, err = _validate_offset(data.get('offset_end', 0), default=0)
+        if err:
+            return jsonify({'error': err}), 400
+        if off_start > off_end:
+            return jsonify({'error': 'offset_start cannot be greater than offset_end.'}), 400
+        date_fields = {
+            'holiday': holiday,
+            'offset_start': off_start,
+            'offset_end': off_end,
+        }
+    else:
+        start_date = data.get('start_date')
+        end_date = data.get('end_date')
+        if not start_date or not end_date:
+            return jsonify({'error': 'All fields are required.'}), 400
+        if not _is_valid_date_str(start_date) or not _is_valid_date_str(end_date):
+            return jsonify({'error': 'Dates must use YYYY-MM-DD format.'}), 400
+        date_fields = {
+            'start_date': start_date.strip(),
+            'end_date': end_date.strip(),
+        }
 
     config = load_config()
     root_path, _ = _get_paths(config)
@@ -780,17 +1136,17 @@ def api_add_event():
     if err:
         return jsonify({'error': err}), 400
 
-    config.setdefault('events', []).append({
+    new_event = {
         'name': name,
-        'start_date': start_date.strip(),
-        'end_date': end_date.strip(),
+        **date_fields,
         'patterns': patterns,
         'mode': mode,
         'priority': priority,
         'enabled': enabled,
-    })
+    }
+    config.setdefault('events', []).append(new_event)
     save_config(config)
-    sync_result = update_prerolls()
+    sync_result = update_prerolls(force=True)
     return jsonify({'ok': True, 'sync': sync_result}), 201
 
 
@@ -812,10 +1168,40 @@ def api_update_event(index):
         return jsonify({'error': 'Event name is required.'}), 400
     name = name.strip()
 
-    start_date = data.get('start_date', existing.get('start_date'))
-    end_date = data.get('end_date', existing.get('end_date'))
-    if not _is_valid_date_str(start_date) or not _is_valid_date_str(end_date):
-        return jsonify({'error': 'Dates must use YYYY-MM-DD format.'}), 400
+    if 'holiday' in data:
+        holiday = data.get('holiday')
+    elif 'start_date' in data or 'end_date' in data:
+        holiday = None
+    else:
+        holiday = existing.get('holiday')
+
+    if holiday:
+        if not isinstance(holiday, str) or holiday not in HOLIDAY_RULES:
+            return jsonify({'error': 'Invalid holiday rule.'}), 400
+        default_os = _get_event_offset(existing, 'offset_start')
+        default_oe = _get_event_offset(existing, 'offset_end')
+        off_start, err = _validate_offset(data.get('offset_start', default_os), default=default_os)
+        if err:
+            return jsonify({'error': err}), 400
+        off_end, err = _validate_offset(data.get('offset_end', default_oe), default=default_oe)
+        if err:
+            return jsonify({'error': err}), 400
+        if off_start > off_end:
+            return jsonify({'error': 'offset_start cannot be greater than offset_end.'}), 400
+        date_fields = {
+            'holiday': holiday,
+            'offset_start': off_start,
+            'offset_end': off_end,
+        }
+    else:
+        start_date = data.get('start_date', existing.get('start_date'))
+        end_date = data.get('end_date', existing.get('end_date'))
+        if not _is_valid_date_str(start_date) or not _is_valid_date_str(end_date):
+            return jsonify({'error': 'Dates must use YYYY-MM-DD format.'}), 400
+        date_fields = {
+            'start_date': start_date.strip(),
+            'end_date': end_date.strip(),
+        }
 
     root_path, _ = _get_paths(config)
     raw_patterns = data.get('patterns', existing.get('patterns'))
@@ -838,15 +1224,14 @@ def api_update_event(index):
 
     events[index] = {
         'name': name,
-        'start_date': start_date.strip(),
-        'end_date': end_date.strip(),
+        **date_fields,
         'patterns': patterns,
         'mode': mode,
         'priority': priority,
         'enabled': enabled,
     }
     save_config(config)
-    sync_result = update_prerolls()
+    sync_result = update_prerolls(force=True)
     return jsonify({'ok': True, 'sync': sync_result})
 
 

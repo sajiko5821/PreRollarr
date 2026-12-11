@@ -8,7 +8,8 @@ PreRollarr is a Python service (`main.py`) that periodically updates the Plex pr
 
 ```
            ┌─────────── Flask Web UI (port 7919) ───────────┐
-           │  GET /api/health, GET /api/config, /api/folders │
+           │  GET /api/health, /api/config, /api/folders     │
+           │  GET /api/media, /api/plex-status               │
            │  POST /api/sync, POST /api/test-plex            │
            │  POST/PUT/DELETE /api/events (+ toggle/move)    │
            │  POST /api/events/reorder, /sort-by-priority    │
@@ -24,19 +25,21 @@ PreRollarr is a Python service (`main.py`) that periodically updates the Plex pr
 
 1. **Config resolution (`resolve_config_path`)**: Checks `CONFIG_PATH` env → `/app/config.yaml` (if file) → `/config/config.yaml` (if `/config` dir exists, auto-copying `fallback_config.yaml` if absent) → `fallback_config.yaml`.
 2. **Thread-safe config I/O (`load_config` / `save_config`)**: Protected by `config_lock` (`threading.RLock()`). `save_config` writes atomically via temp file + `os.replace`, falling back to direct write on `EBUSY`/`EXDEV` (single-file bind mounts).
-3. **Event matching (`_resolve_active_state`)**: Collects all enabled matching events for `today` (skipping `enabled: false`), sorts by `(-priority, list_index)` (higher `priority` wins, list order breaks ties), and picks the first match that yields video files. Supports cross-year ranges (`start_date > end_date`) and clamps `YYYY-02-29` in non-leap years. Falls back to `config['always'][0]` when no event matches or when all matched events yield 0 video files.
-4. **Path mapping & filtering (`get_plex_mapped_files`)**: Validates patterns stay inside `root_path` (`_is_safe_subpath`), filters out hidden files and non-video extensions (`VIDEO_EXTENSIONS`), sorts entries deterministically, and rewrites prefixes via `os.path.relpath` to `plex_path`.
-5. **Plex API (`update_plex_preroll` & `test_plex_connection`)**: `PUT /:/prefs?CinemaTrailersPrerollID=<joined paths>` and `GET /` with `X-Plex-Token` header, configurable `PLEX_TIMEOUT` and `PLEX_VERIFY_SSL`. Joins paths with `;` for `random` mode or `,` for `sequential` mode. Sync status is tracked in `sync_state`.
-6. **Polling loop (`main`)**: Runs in a daemon thread. `UPDATES_PER_DAY` env var controls frequency (minimum interval 60s).
-7. **Web UI (`start_web`)**: Served by Waitress (`waitress.serve`) on `WEB_PORT` (default `7919`). Single-page vanilla HTML/CSS/JS in `templates/index.html`, no build step.
+3. **Event matching (`_resolve_active_state`)**: Collects all enabled matching events for `today` (skipping `enabled: false`), supporting recurring (`YYYY-MM-DD`), one-time (`2026-MM-DD`), cross-year ranges (`start_date > end_date`), leap-year clamping (`YYYY-02-29`), and movable holidays (`holiday` + `offset_start`/`offset_end`). Sorts by `(-priority, list_index)` and picks the first match that yields video files, falling back to `config['always'][0]` when needed.
+4. **Path mapping & filtering (`get_mapped_media_entries` / `get_plex_mapped_files`)**: Validates patterns stay inside `root_path` (`_is_safe_subpath`), filters out hidden files and non-video extensions (`VIDEO_EXTENSIONS`), sorts entries deterministically, and rewrites prefixes via `os.path.relpath` to `plex_path`.
+5. **Plex API (`update_plex_preroll`, `test_plex_connection`, `get_plex_current_preroll`)**: `PUT /:/prefs?CinemaTrailersPrerollID=<joined paths>`, `GET /`, and `GET /:/prefs` with `X-Plex-Token` header, configurable `PLEX_TIMEOUT` and `PLEX_VERIFY_SSL`. Joins paths with `;` for `random` mode or `,` for `sequential` mode. Scheduled updates (`force=False`) skip redundant PUTs when the resolved string is unchanged.
+6. **Polling loop (`main`)**: Runs in a daemon thread. `UPDATES_PER_DAY` env var controls frequency (min 60s), and `_seconds_until_next_run()` aligns sleeps to midnight (+5s) for punctual date transitions.
+7. **Auth & Web UI (`_check_basic_auth`, `start_web`)**: Optional HTTP Basic Auth via `AUTH_USER`/`AUTH_PASS` (exempting `/api/health`). Served by Waitress (`waitress.serve`) on `WEB_PORT` (default `7919`). Single-page vanilla HTML/CSS/JS in `templates/index.html`, no build step. Dynamic container UID/GID handling lives in `entrypoint.sh` (`PUID`/`PGID`).
 
 ## Web UI & API Routes
 
 - **Endpoint**: `http://localhost:7919` — manages events, default pre-rolls, playback modes, and manual Plex sync/test
 - **API routes** (all in `main.py`):
   - `GET /api/health` — container healthcheck (`{"status": "ok"}`)
-  - `GET /api/config` — enriched events (`enabled`, `mode`, `priority`, `file_count`, `overlapped_by`, `completely_shadowed`), default config, active state, and `sync_state`
+  - `GET /api/config` — enriched events (`enabled`, `mode`, `priority`, `file_count`, `files`, `holiday`, `resolved_start_date`, `resolved_end_date`, `recurring`, `overlapped_by`, `completely_shadowed`), default config, `holidays` metadata, active state, and `sync_state`
   - `GET /api/folders` — subdirectories up to 2 levels deep under `root_path` + video counts
+  - `GET /api/media?path=<rel_path>` — streams a validated video file (`conditional=True`) for browser preview
+  - `GET /api/plex-status` — compares Plex `CinemaTrailersPrerollID` against expected active value (`in_sync`)
   - `POST /api/sync` — immediately trigger `update_prerolls()`
   - `POST /api/test-plex` — test Plex server connectivity and token
   - `POST /api/events` — add event
@@ -90,6 +93,8 @@ events:
 | `PLEX_TIMEOUT` | `10` | HTTP request timeout in seconds |
 | `LOG_LEVEL` | `INFO` | Logging level |
 | `CONFIG_PATH` | auto | Explicit config file path |
+| `PUID` / `PGID` | auto / `1000` | UID/GID applied by `entrypoint.sh` |
+| `AUTH_USER` / `AUTH_PASS` | unset | Enables HTTP Basic Auth (exempting `/api/health`) |
 | `PYTHONUNBUFFERED` | `1` | Required for live Docker logs |
 
 ## Local Development & Tests

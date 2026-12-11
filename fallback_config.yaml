@@ -34,14 +34,16 @@ events:
   patterns:
   - /april_fools
 - name: Easter
-  start_date: YYYY-03-28
-  end_date: YYYY-04-20
+  holiday: easter
+  offset_start: -7
+  offset_end: 1
   priority: 0
   patterns:
   - /easter
 - name: Fathers Day
-  start_date: YYYY-05-29
-  end_date: YYYY-05-29
+  holiday: ascension
+  offset_start: 0
+  offset_end: 0
   priority: 10
   patterns:
   - /fathers_day

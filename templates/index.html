@@ -362,6 +362,34 @@
             overflow-y: auto;
         }
 
+        .preview-file-btn {
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 5px;
+            padding: 0.28rem 0.45rem;
+            color: var(--text-secondary);
+            font-family: var(--mono);
+            font-size: 0.77rem;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, color 0.15s;
+        }
+
+        .preview-file-btn:hover {
+            background: var(--surface-hover);
+            border-color: var(--border);
+            color: var(--amber);
+        }
+
+        .preview-file-btn svg {
+            color: var(--amber);
+            flex-shrink: 0;
+        }
+
         /* Section Headers */
         .section-header {
             display: flex;
@@ -503,6 +531,43 @@
             border-color: var(--border);
         }
 
+        .pill-danger {
+            background: var(--danger-soft);
+            color: var(--danger);
+            border-color: var(--danger-border);
+        }
+
+        .pill-clickable {
+            cursor: pointer;
+            transition: border-color 0.15s, color 0.15s;
+        }
+
+        .pill-clickable:hover {
+            border-color: var(--amber-border);
+            color: var(--amber);
+        }
+
+        .meta-video-btn {
+            background: none;
+            border: none;
+            padding: 0;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            transition: color 0.15s;
+        }
+
+        .meta-video-btn:hover {
+            color: var(--amber);
+        }
+
+        .meta-video-btn:hover svg {
+            color: var(--amber);
+        }
+
         /* 12-Month Year Coverage Ruler */
         .ruler-card {
             background: var(--surface);
@@ -579,6 +644,16 @@
 
         .ruler-seg.clickable:hover {
             opacity: 0.82;
+        }
+
+        .ruler-seg.empty-fallback {
+            background: repeating-linear-gradient(
+                135deg,
+                rgba(210, 153, 34, 0.28),
+                rgba(210, 153, 34, 0.28) 4px,
+                #202026 4px,
+                #202026 8px
+            );
         }
 
         .ruler-today {
@@ -1023,6 +1098,117 @@
             border-top: 1px solid var(--border);
         }
 
+        .seg-toggle {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 2px;
+            margin-bottom: 1rem;
+        }
+
+        .seg-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 0.42rem 0.6rem;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .seg-btn.active {
+            background: var(--surface-hover);
+            color: var(--text);
+        }
+
+        .holiday-preview-box {
+            background: var(--surface-subtle);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 0.48rem 0.7rem;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            font-variant-numeric: tabular-nums;
+            margin-top: -0.25rem;
+            margin-bottom: 1rem;
+        }
+
+        .btn-danger-solid {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        .btn-danger-solid:hover:not(:disabled) {
+            background: #f0655e;
+        }
+
+        .video-modal {
+            max-width: 720px;
+        }
+
+        .video-player-box {
+            width: 100%;
+            background: #000;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            max-height: 55vh;
+            display: block;
+        }
+
+        .video-meta-path {
+            margin-top: 0.6rem;
+            font-family: var(--mono);
+            font-size: 0.76rem;
+            color: var(--text-muted);
+            word-break: break-all;
+        }
+
+        .video-playlist {
+            margin-top: 0.85rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .video-playlist-item {
+            width: 100%;
+            text-align: left;
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 0.4rem 0.65rem;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            font-family: var(--mono);
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            cursor: pointer;
+        }
+
+        .video-playlist-item:hover {
+            border-color: var(--border-strong);
+            color: var(--text);
+        }
+
+        .video-playlist-item.active {
+            border-color: var(--amber-border);
+            background: var(--amber-soft);
+            color: var(--amber);
+        }
+
+        .confirm-text {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
         /* Toast */
         .toast {
             position: fixed;
@@ -1243,18 +1429,48 @@
                         <input type="text" id="eventName" required>
                     </div>
 
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="startDate" data-i18n="startLabel">Start</label>
-                            <input type="date" id="startDate" required>
+                    <div class="seg-toggle" role="tablist">
+                        <button type="button" class="seg-btn active" id="dateTypeFixedBtn" onclick="setModalDateType('fixed')" data-i18n="dateTypeFixed">Fixed Dates</button>
+                        <button type="button" class="seg-btn" id="dateTypeHolidayBtn" onclick="setModalDateType('holiday')" data-i18n="dateTypeHoliday">Movable Holiday</button>
+                    </div>
+
+                    <div id="fixedDateFields">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="startDate" data-i18n="startLabel">Start</label>
+                                <input type="date" id="startDate" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="endDate" data-i18n="endLabel">End</label>
+                                <input type="date" id="endDate" required>
+                            </div>
                         </div>
-                        <div class="form-group">
-                            <label for="endDate" data-i18n="endLabel">End</label>
-                            <input type="date" id="endDate" required>
+                        <div class="form-group" style="margin-top: -0.5rem;">
+                            <label class="switch">
+                                <input type="checkbox" id="eventRecurring" checked>
+                                <span class="switch-track"></span>
+                                <span data-i18n="repeatYearlyLabel">Repeat every year (uncheck for one-time event)</span>
+                            </label>
+                            <div class="hint" data-i18n="crossYearHint">Cross-year ranges (e.g. Dec 31 → Jan 2) are supported automatically.</div>
                         </div>
                     </div>
-                    <div class="form-group" style="margin-top: -0.55rem;">
-                        <div class="hint" data-i18n="crossYearHint">Cross-year ranges (e.g. Dec 31 → Jan 2) are supported automatically.</div>
+
+                    <div id="holidayDateFields" style="display: none;">
+                        <div class="form-group">
+                            <label for="eventHoliday" data-i18n="holidayLabel">Holiday</label>
+                            <select id="eventHoliday" onchange="updateHolidayPreview()"></select>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="eventOffsetStart" data-i18n="offsetStartLabel">Start offset (days)</label>
+                                <input type="number" id="eventOffsetStart" min="-60" max="60" step="1" value="0" oninput="updateHolidayPreview()">
+                            </div>
+                            <div class="form-group">
+                                <label for="eventOffsetEnd" data-i18n="offsetEndLabel">End offset (days)</label>
+                                <input type="number" id="eventOffsetEnd" min="-60" max="60" step="1" value="0" oninput="updateHolidayPreview()">
+                            </div>
+                        </div>
+                        <div class="holiday-preview-box" id="holidayDatePreview"></div>
                     </div>
 
                     <div class="form-row">
@@ -1365,6 +1581,48 @@
         </div>
     </div>
 
+    <!-- Video Preview Modal -->
+    <div class="modal-overlay" id="videoModalOverlay" onclick="closeVideoModalOutside(event)">
+        <div class="modal video-modal" role="dialog" aria-modal="true" aria-labelledby="videoModalTitle">
+            <div class="modal-header">
+                <h2 id="videoModalTitle">Preview</h2>
+                <button type="button" class="btn-icon" onclick="closeVideoModal()" aria-label="Close">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6 6 18" />
+                        <path d="m6 6 12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <video id="previewVideo" class="video-player-box" controls playsinline preload="metadata"></video>
+                <div class="video-meta-path" id="videoPlexPath"></div>
+                <div class="video-playlist" id="videoPlaylist"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirm Modal -->
+    <div class="modal-overlay" id="confirmModalOverlay" onclick="closeConfirmModalOutside(event)">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+            <div class="modal-header">
+                <h2 id="confirmModalTitle" data-i18n="deleteTitle">Delete event</h2>
+                <button type="button" class="btn-icon" onclick="closeConfirmModal()" aria-label="Close">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6 6 18" />
+                        <path d="m6 6 12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="confirm-text" id="confirmMessage"></p>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-ghost" onclick="closeConfirmModal()" data-i18n="cancel">Cancel</button>
+                    <button type="button" class="btn btn-danger-solid" id="confirmDeleteBtn" onclick="confirmDelete()" data-i18n="deleteBtn">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast -->
     <div class="toast" id="toast"></div>
 
@@ -1436,6 +1694,32 @@
                 moveUpTitle: 'Move up',
                 moveDownTitle: 'Move down',
                 deleteTitle: 'Delete event',
+                deleteBtn: 'Delete',
+                deleteConfirmMsg: 'Are you sure you want to delete',
+                dateTypeFixed: 'Fixed Dates',
+                dateTypeHoliday: 'Movable Holiday',
+                repeatYearlyLabel: 'Repeat every year (uncheck for one-time event)',
+                holidayLabel: 'Holiday',
+                offsetStartLabel: 'Start offset (days)',
+                offsetEndLabel: 'End offset (days)',
+                oneTimeBadge: 'One-time',
+                holidayPreviewLabel: 'This year:',
+                holiday_easter: 'Easter Sunday',
+                holiday_good_friday: 'Good Friday',
+                holiday_ascension: 'Ascension / Father\'s Day (DE)',
+                holiday_pentecost: 'Pentecost Sunday',
+                holiday_mothers_day: 'Mother\'s Day',
+                holiday_thanksgiving_us: 'Thanksgiving (US)',
+                holiday_advent_1: '1st Advent',
+                plexInSync: 'In Sync',
+                plexDrift: 'Drift detected',
+                plexUnreachable: 'Unreachable',
+                plexChecking: 'Checking Plex…',
+                plexActualLabel: 'Plex:',
+                plexExpectedLabel: 'Expected:',
+                previewVideoTitle: 'Video Preview',
+                previewVideoTip: 'Click to preview video',
+                emptyFallbackRulerTip: 'matched, 0 videos → Default',
                 videosUnit: 'videos',
                 videoUnit: 'video',
                 fallbackBadge: 'Fallback active',
@@ -1529,6 +1813,32 @@
                 moveUpTitle: 'Nach oben',
                 moveDownTitle: 'Nach unten',
                 deleteTitle: 'Event löschen',
+                deleteBtn: 'Löschen',
+                deleteConfirmMsg: 'Möchtest du dieses Event wirklich löschen:',
+                dateTypeFixed: 'Festes Datum',
+                dateTypeHoliday: 'Beweglicher Feiertag',
+                repeatYearlyLabel: 'Jährlich wiederholen (deaktivieren für einmaliges Event)',
+                holidayLabel: 'Feiertag',
+                offsetStartLabel: 'Start-Versatz (Tage)',
+                offsetEndLabel: 'End-Versatz (Tage)',
+                oneTimeBadge: 'Einmalig',
+                holidayPreviewLabel: 'Dieses Jahr:',
+                holiday_easter: 'Ostersonntag',
+                holiday_good_friday: 'Karfreitag',
+                holiday_ascension: 'Christi Himmelfahrt / Vatertag',
+                holiday_pentecost: 'Pfingstsonntag',
+                holiday_mothers_day: 'Muttertag',
+                holiday_thanksgiving_us: 'Thanksgiving (US)',
+                holiday_advent_1: '1. Advent',
+                plexInSync: 'Synchron',
+                plexDrift: 'Abweichung erkannt',
+                plexUnreachable: 'Nicht erreichbar',
+                plexChecking: 'Prüfe Plex…',
+                plexActualLabel: 'Plex:',
+                plexExpectedLabel: 'Erwartet:',
+                previewVideoTitle: 'Video-Vorschau',
+                previewVideoTip: 'Klicken für Video-Vorschau',
+                emptyFallbackRulerTip: 'aktiv, 0 Videos → Standard',
                 videosUnit: 'Videos',
                 videoUnit: 'Video',
                 fallbackBadge: 'Fallback aktiv',
@@ -1616,14 +1926,15 @@
             de: ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'],
         };
 
-        function configDateToDisplay(configDate) {
+        function configDateToDisplay(configDate, includeYear = false) {
             const parts = String(configDate || '').split('-');
             if (parts.length !== 3) return String(configDate || '');
             const monthIdx = parseInt(parts[1], 10) - 1;
             const day = parts[2];
             const months = MONTH_NAMES[currentLang] || MONTH_NAMES.en;
             if (monthIdx < 0 || monthIdx >= months.length) return String(configDate || '');
-            return `${day}. ${months[monthIdx]}`;
+            const yearSuffix = includeYear && parts[0] !== 'YYYY' ? ` ${parts[0]}` : '';
+            return `${day}. ${months[monthIdx]}${yearSuffix}`;
         }
 
         function configDateToInput(configDate) {
@@ -1631,8 +1942,10 @@
             return String(configDate || '').replace('YYYY', String(year));
         }
 
-        function inputDateToConfig(inputDate) {
-            return 'YYYY' + String(inputDate || '').substring(4);
+        function inputDateToConfig(inputDate, recurring = true) {
+            const val = String(inputDate || '');
+            if (!recurring) return val;
+            return 'YYYY' + val.substring(4);
         }
 
         function formatSyncTime(isoStr) {
@@ -1669,16 +1982,24 @@
         let defaultPatterns = ['/'];
         let defaultMode = 'random';
         let defaultFileCount = 0;
+        let alwaysFiles = [];
         let activeIndex = -1;
         let activeFiles = [];
+        let activeMedia = [];
         let fallbackReason = null;
         let syncState = {};
+        let plexStatus = null;
+        let holidaysMeta = [];
         let availableFolders = ['/'];
         let folderCounts = {};
         let eventSelectedFolders = [];
         let defaultSelectedFolders = [];
         let previewOpen = false;
         let toastTimer = null;
+        let modalDateType = 'fixed';
+        let pendingDeleteIndex = null;
+        let currentPlaylist = [];
+        let currentPlaylistIndex = 0;
 
         // ——— Load ———
         async function loadData() {
@@ -1693,15 +2014,48 @@
                 defaultPatterns = data.always || ['/'];
                 defaultMode = data.always_mode || 'random';
                 defaultFileCount = data.always_file_count ?? 0;
+                alwaysFiles = data.always_files || [];
                 activeIndex = data.active_index;
                 activeFiles = data.active_files || [];
+                activeMedia = data.active_media || [];
                 fallbackReason = data.fallback_reason || null;
                 syncState = data.sync_state || {};
+                holidaysMeta = data.holidays || [];
                 availableFolders = fData.folders || ['/'];
                 folderCounts = fData.folder_counts || {};
                 render();
+                loadPlexStatus();
             } catch (e) {
                 showToast(t('loadError'), 'error');
+            }
+        }
+
+        async function loadPlexStatus() {
+            try {
+                const res = await fetch(`${API}/api/plex-status`);
+                plexStatus = await res.json();
+            } catch (e) {
+                plexStatus = { ok: false, error: t('networkError') };
+            }
+            renderPlexStatusBadge();
+        }
+
+        function renderPlexStatusBadge() {
+            const slot = document.getElementById('plexDriftSlot');
+            if (!slot) return;
+            if (!plexStatus) {
+                slot.innerHTML = `<span class="pill pill-neutral">${escapeHtml(t('plexChecking'))}</span>`;
+                return;
+            }
+            if (!plexStatus.ok) {
+                slot.innerHTML = `<span class="pill pill-danger" title="${escapeHtml(plexStatus.error || '')}">${escapeHtml(t('plexUnreachable'))}</span>`;
+                return;
+            }
+            if (plexStatus.in_sync) {
+                slot.innerHTML = `<span class="pill pill-active">${escapeHtml(t('plexInSync'))}</span>`;
+            } else {
+                const tip = `${t('plexActualLabel')} ${plexStatus.actual || '(empty)'} | ${t('plexExpectedLabel')} ${plexStatus.expected || '(empty)'}`;
+                slot.innerHTML = `<span class="pill pill-warn" title="${escapeHtml(tip)}">${ICONS.warn} ${escapeHtml(t('plexDrift'))}</span>`;
             }
         }
 
@@ -1718,10 +2072,27 @@
             return new Date(y, m - 1, d);
         }
 
+        function parseIsoLocal(isoStr) {
+            const parts = String(isoStr || '').split('-');
+            if (parts.length !== 3) return null;
+            const y = parseInt(parts[0], 10);
+            const m = parseInt(parts[1], 10);
+            const d = parseInt(parts[2], 10);
+            if (Number.isNaN(y) || Number.isNaN(m) || Number.isNaN(d)) return null;
+            return new Date(y, m - 1, d);
+        }
+
         function dateMatchesEvent(dayObj, ev) {
             if (!ev || ev.enabled === false) return false;
-            const start = parseEventDateForYear(ev.start_date, dayObj.getFullYear());
-            const end = parseEventDateForYear(ev.end_date, dayObj.getFullYear());
+            let start = null;
+            let end = null;
+            if (ev.resolved_start_date && ev.resolved_end_date) {
+                start = parseIsoLocal(ev.resolved_start_date);
+                end = parseIsoLocal(ev.resolved_end_date);
+            } else {
+                start = parseEventDateForYear(ev.start_date, dayObj.getFullYear());
+                end = parseEventDateForYear(ev.end_date, dayObj.getFullYear());
+            }
             if (!start || !end) return false;
             if (start <= end) return dayObj >= start && dayObj <= end;
             return dayObj >= start || dayObj <= end;
@@ -1743,31 +2114,36 @@
             const endOfYear = new Date(year, 11, 31);
             const totalDays = Math.round((endOfYear - startOfYear) / 86400000) + 1;
 
-            // Compute winning event index per day
+            // Compute winning event index per day (skipping empty events when a lower-priority event has videos)
             const winners = new Array(totalDays).fill(-1);
+            const emptyMatches = new Array(totalDays).fill(-1);
             for (let d = 0; d < totalDays; d++) {
                 const dayObj = new Date(year, 0, 1 + d);
-                let bestIdx = -1;
-                let bestPrio = -Infinity;
+                const matches = [];
                 for (let i = 0; i < events.length; i++) {
-                    if (!dateMatchesEvent(dayObj, events[i])) continue;
-                    const prio = events[i].priority ?? 0;
-                    if (bestIdx === -1 || prio > bestPrio) {
-                        bestIdx = i;
-                        bestPrio = prio;
+                    if (dateMatchesEvent(dayObj, events[i])) {
+                        matches.push({ idx: i, prio: events[i].priority ?? 0, hasFiles: (events[i].file_count ?? 0) > 0 });
                     }
                 }
-                winners[d] = bestIdx;
+                matches.sort((a, b) => (b.prio - a.prio) || (a.idx - b.idx));
+                const withFiles = matches.find(m => m.hasFiles);
+                if (withFiles) {
+                    winners[d] = withFiles.idx;
+                } else if (matches.length > 0) {
+                    emptyMatches[d] = matches[0].idx;
+                }
             }
 
-            // Group contiguous days
+            // Group contiguous days with same (winner, emptyMatch)
             const segments = [];
             for (let d = 0; d < totalDays; d++) {
                 const w = winners[d];
-                if (segments.length > 0 && segments[segments.length - 1].winner === w) {
-                    segments[segments.length - 1].endDay = d;
+                const em = emptyMatches[d];
+                const last = segments[segments.length - 1];
+                if (last && last.winner === w && last.emptyIdx === em) {
+                    last.endDay = d;
                 } else {
-                    segments.push({ winner: w, startDay: d, endDay: d });
+                    segments.push({ winner: w, emptyIdx: em, startDay: d, endDay: d });
                 }
             }
 
@@ -1787,6 +2163,12 @@
                 const rangeLabel = seg.startDay === seg.endDay
                     ? fmtDay(seg.startDay)
                     : `${fmtDay(seg.startDay)} – ${fmtDay(seg.endDay)}`;
+
+                if (seg.winner === -1 && seg.emptyIdx >= 0) {
+                    const emptyEv = events[seg.emptyIdx];
+                    const tip = `${emptyEv.name} (${t('emptyFallbackRulerTip')}) · ${rangeLabel}`;
+                    return `<div class="ruler-seg empty-fallback clickable" style="width:${widthPct.toFixed(4)}%;" title="${escapeHtml(tip)}" onclick="scrollToEvent(${seg.emptyIdx})"></div>`;
+                }
 
                 if (seg.winner === -1) {
                     const tip = `${t('defaultTitle')} · ${rangeLabel}`;
@@ -1870,19 +2252,23 @@
                     <div class="status-value">
                         <span class="status-dot ${syncDotClass}"></span>
                         <span>${escapeHtml(syncHeadline)}</span>
+                        <span id="plexDriftSlot"></span>
                     </div>
                     <div class="status-sub" title="${escapeHtml(syncSub)}">${escapeHtml(syncSub)}</div>
                 </div>
             `;
+            renderPlexStatusBadge();
 
             // Preview drawer
             const previewDrawer = document.getElementById('previewDrawer');
             const previewList = document.getElementById('previewList');
             previewDrawer.classList.toggle('open', previewOpen);
-            if (activeFiles.length === 0) {
+            if (activeMedia.length === 0) {
                 previewList.innerHTML = `<li style="color: var(--text-muted)">${escapeHtml(t('noActiveFiles'))}</li>`;
             } else {
-                previewList.innerHTML = activeFiles.map(f => `<li>${escapeHtml(f)}</li>`).join('');
+                previewList.innerHTML = activeMedia.map((m, idx) =>
+                    `<li><button type="button" class="preview-file-btn" onclick="openActivePreview(${idx})" title="${escapeHtml(t('previewVideoTip'))}">${ICONS.play} <span>${escapeHtml(m.plex_path)}</span></button></li>`
+                ).join('');
             }
 
             // Default card
@@ -1890,7 +2276,7 @@
                 .map(p => `<span class="code-chip">${escapeHtml(p)}</span>`)
                 .join('');
             const defCountPill = defaultFileCount > 0
-                ? `<span class="pill pill-neutral">${ICONS.film} ${escapeHtml(formatVideoCount(defaultFileCount))}</span>`
+                ? `<button type="button" class="pill pill-neutral pill-clickable" onclick="openDefaultPreview()" title="${escapeHtml(t('previewVideoTip'))}">${ICONS.film} ${escapeHtml(formatVideoCount(defaultFileCount))}</button>`
                 : `<span class="pill pill-warn">${ICONS.warn} ${escapeHtml(formatVideoCount(0))}</span>`;
             document.getElementById('defaultBadges').innerHTML = `
                 <span class="pill pill-neutral">${formatModeIcon(defaultMode)} ${escapeHtml(formatModeLabel(defaultMode))}</span>
@@ -1920,9 +2306,20 @@
                 const prioBadge = formatPriorityBadge(priority);
                 const overlappedBy = ev.overlapped_by || [];
                 const completelyShadowed = Boolean(ev.completely_shadowed);
-                const startDisplay = configDateToDisplay(ev.start_date);
-                const endDisplay = configDateToDisplay(ev.end_date);
                 const patterns = (ev.patterns || []).join(', ');
+                const isOneTime = ev.recurring === false;
+
+                let dateDisplay = '';
+                if (ev.holiday) {
+                    const sDisp = configDateToDisplay(ev.resolved_start_date, false);
+                    const eDisp = configDateToDisplay(ev.resolved_end_date, false);
+                    const hName = t(`holiday_${ev.holiday}`);
+                    dateDisplay = sDisp === eDisp ? `${sDisp} · ${hName}` : `${sDisp} — ${eDisp} · ${hName}`;
+                } else {
+                    const sDisp = configDateToDisplay(ev.start_date, isOneTime);
+                    const eDisp = configDateToDisplay(ev.end_date, isOneTime);
+                    dateDisplay = `${sDisp} — ${eDisp}`;
+                }
 
                 let overlapHtml = '';
                 if (completelyShadowed && overlappedBy.length > 0) {
@@ -1932,7 +2329,7 @@
                 }
 
                 const videoHtml = fileCount > 0
-                    ? `<span class="meta-item">${ICONS.film} <span>${escapeHtml(formatVideoCount(fileCount))}</span></span>`
+                    ? `<button type="button" class="meta-item meta-video-btn" onclick="openEventPreview(${i})" title="${escapeHtml(t('previewVideoTip'))}">${ICONS.film} <span>${escapeHtml(formatVideoCount(fileCount))}</span></button>`
                     : `<span class="meta-item meta-warn">${ICONS.warn} <span>${escapeHtml(formatVideoCount(0))}</span></span>`;
 
                 return `<article class="event-card${isActive ? ' active' : ''}${!isEnabled ? ' paused' : ''}" data-index="${i}" draggable="true">
@@ -1942,10 +2339,11 @@
                             <span class="event-name">${escapeHtml(ev.name)}</span>
                             ${isActive ? `<span class="pill pill-active">${escapeHtml(t('active'))}</span>` : ''}
                             ${!isEnabled ? `<span class="pill pill-paused">${escapeHtml(t('paused'))}</span>` : ''}
+                            ${isOneTime ? `<span class="pill pill-neutral">${escapeHtml(t('oneTimeBadge'))}</span>` : ''}
                             <span class="pill ${prioBadge.cls}">${escapeHtml(prioBadge.text)}</span>
                         </div>
                         <div class="event-meta">
-                            <span class="meta-item meta-date">${ICONS.calendar} <span>${escapeHtml(startDisplay)} — ${escapeHtml(endDisplay)}</span></span>
+                            <span class="meta-item meta-date">${ICONS.calendar} <span>${escapeHtml(dateDisplay)}</span></span>
                             <span class="meta-item">${ICONS.folder} <span class="meta-path">${escapeHtml(patterns)}</span></span>
                             ${videoHtml}
                             <span class="meta-item">${formatModeIcon(mode)} <span>${escapeHtml(formatModeLabel(mode))}</span></span>
@@ -2159,6 +2557,149 @@
             });
         }
 
+        // ——— Video Preview Modal ———
+        function openActivePreview(startIndex = 0) {
+            if (!activeMedia.length) return;
+            const title = (activeIndex >= 0 && events[activeIndex]) ? events[activeIndex].name : t('defaultTitle');
+            openVideoPreview(activeMedia, title, startIndex);
+        }
+
+        function openDefaultPreview() {
+            if (!alwaysFiles.length) return;
+            openVideoPreview(alwaysFiles, t('defaultTitle'), 0);
+        }
+
+        function openEventPreview(index) {
+            const ev = events[index];
+            if (!ev || !ev.files || !ev.files.length) return;
+            openVideoPreview(ev.files, ev.name, 0);
+        }
+
+        function openVideoPreview(mediaList, title, startIndex = 0) {
+            currentPlaylist = mediaList;
+            currentPlaylistIndex = Math.max(0, Math.min(startIndex, mediaList.length - 1));
+            document.getElementById('videoModalTitle').textContent = `${t('previewVideoTitle')} · ${title}`;
+            selectPreviewVideo(currentPlaylistIndex);
+            document.getElementById('videoModalOverlay').classList.add('open');
+        }
+
+        function selectPreviewVideo(idx) {
+            currentPlaylistIndex = idx;
+            const item = currentPlaylist[idx];
+            if (!item) return;
+            const videoEl = document.getElementById('previewVideo');
+            videoEl.src = `${API}/api/media?path=${encodeURIComponent(item.rel_path)}`;
+            videoEl.play().catch(() => {});
+            document.getElementById('videoPlexPath').textContent = item.plex_path;
+
+            const listEl = document.getElementById('videoPlaylist');
+            if (currentPlaylist.length <= 1) {
+                listEl.innerHTML = '';
+            } else {
+                listEl.innerHTML = currentPlaylist.map((entry, i) =>
+                    `<button type="button" class="video-playlist-item${i === idx ? ' active' : ''}" onclick="selectPreviewVideo(${i})">${ICONS.play} <span>${escapeHtml(entry.name)}</span></button>`
+                ).join('');
+            }
+        }
+
+        function closeVideoModal() {
+            const overlay = document.getElementById('videoModalOverlay');
+            overlay.classList.remove('open');
+            const videoEl = document.getElementById('previewVideo');
+            videoEl.pause();
+            videoEl.removeAttribute('src');
+            videoEl.load();
+        }
+
+        function closeVideoModalOutside(e) {
+            if (e.target === document.getElementById('videoModalOverlay')) closeVideoModal();
+        }
+
+        // ——— Delete Confirm Modal ———
+        function deleteEvent(index) {
+            pendingDeleteIndex = index;
+            const name = events[index]?.name || '';
+            document.getElementById('confirmMessage').textContent = `${t('deleteConfirmMsg')} "${name}"?`;
+            document.getElementById('confirmModalOverlay').classList.add('open');
+        }
+
+        function closeConfirmModal() {
+            pendingDeleteIndex = null;
+            document.getElementById('confirmModalOverlay').classList.remove('open');
+        }
+
+        function closeConfirmModalOutside(e) {
+            if (e.target === document.getElementById('confirmModalOverlay')) closeConfirmModal();
+        }
+
+        async function confirmDelete() {
+            if (pendingDeleteIndex === null) return;
+            const index = pendingDeleteIndex;
+            const btn = document.getElementById('confirmDeleteBtn');
+            btn.disabled = true;
+            try {
+                const res = await fetch(`${API}/api/events/${index}`, { method: 'DELETE' });
+                const resData = await res.json();
+                closeConfirmModal();
+                if (res.ok) {
+                    notifySyncOutcome(resData, t('eventDeleted'));
+                    await loadData();
+                } else {
+                    showToast(resData.error || t('deleteError'), 'error');
+                }
+            } catch (err) {
+                showToast(t('networkError'), 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // ——— Movable Holiday & Date Type Helpers ———
+        function populateHolidaySelect(selected = 'easter') {
+            const sel = document.getElementById('eventHoliday');
+            const keys = holidaysMeta.length ? holidaysMeta.map(h => h.id) : ['easter', 'good_friday', 'ascension', 'pentecost', 'mothers_day', 'thanksgiving_us', 'advent_1'];
+            sel.innerHTML = keys.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(t(`holiday_${k}`))}</option>`).join('');
+            sel.value = keys.includes(selected) ? selected : keys[0];
+        }
+
+        function setModalDateType(type) {
+            modalDateType = type === 'holiday' ? 'holiday' : 'fixed';
+            const isHoliday = modalDateType === 'holiday';
+            document.getElementById('dateTypeFixedBtn').classList.toggle('active', !isHoliday);
+            document.getElementById('dateTypeHolidayBtn').classList.toggle('active', isHoliday);
+            document.getElementById('fixedDateFields').style.display = isHoliday ? 'none' : 'block';
+            document.getElementById('holidayDateFields').style.display = isHoliday ? 'block' : 'none';
+            document.getElementById('startDate').required = !isHoliday;
+            document.getElementById('endDate').required = !isHoliday;
+            if (isHoliday) updateHolidayPreview();
+        }
+
+        function updateHolidayPreview() {
+            const box = document.getElementById('holidayDatePreview');
+            const key = document.getElementById('eventHoliday').value;
+            const entry = holidaysMeta.find(h => h.id === key);
+            if (!entry || !entry.date) {
+                box.textContent = '';
+                return;
+            }
+            const base = parseIsoLocal(entry.date);
+            if (!base) {
+                box.textContent = '';
+                return;
+            }
+            const offStart = parseInt(document.getElementById('eventOffsetStart').value || '0', 10) || 0;
+            const offEnd = parseInt(document.getElementById('eventOffsetEnd').value || '0', 10) || 0;
+            const s = new Date(base.getTime());
+            s.setDate(s.getDate() + offStart);
+            const e = new Date(base.getTime());
+            e.setDate(e.getDate() + offEnd);
+            const fmt = (dt) => {
+                const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+                return configDateToDisplay(iso, true);
+            };
+            box.textContent = `${t('holidayPreviewLabel')} ${fmt(s)} — ${fmt(e)}`;
+        }
+
         // ——— Event CRUD ———
         function openModal(index = -1) {
             document.getElementById('editIndex').value = index;
@@ -2169,17 +2710,33 @@
                 const ev = events[index];
                 document.getElementById('modalTitle').textContent = t('editEventTitle');
                 document.getElementById('eventName').value = ev.name;
-                document.getElementById('startDate').value = configDateToInput(ev.start_date);
-                document.getElementById('endDate').value = configDateToInput(ev.end_date);
                 document.getElementById('eventMode').value = ev.mode || 'random';
                 document.getElementById('eventEnabled').checked = ev.enabled !== false;
                 document.getElementById('eventPriority').value = ev.priority ?? 0;
                 eventSelectedFolders = [...(ev.patterns || [])];
+
+                if (ev.holiday) {
+                    populateHolidaySelect(ev.holiday);
+                    document.getElementById('eventOffsetStart').value = ev.offset_start ?? 0;
+                    document.getElementById('eventOffsetEnd').value = ev.offset_end ?? 0;
+                    setModalDateType('holiday');
+                } else {
+                    populateHolidaySelect('easter');
+                    document.getElementById('startDate').value = configDateToInput(ev.start_date);
+                    document.getElementById('endDate').value = configDateToInput(ev.end_date);
+                    document.getElementById('eventRecurring').checked = ev.recurring !== false;
+                    setModalDateType('fixed');
+                }
             } else {
                 document.getElementById('modalTitle').textContent = t('newEventTitle');
                 document.getElementById('eventMode').value = 'random';
                 document.getElementById('eventEnabled').checked = true;
                 document.getElementById('eventPriority').value = 0;
+                document.getElementById('eventRecurring').checked = true;
+                document.getElementById('eventOffsetStart').value = 0;
+                document.getElementById('eventOffsetEnd').value = 0;
+                populateHolidaySelect('easter');
+                setModalDateType('fixed');
                 eventSelectedFolders = [];
             }
             syncPriorityPresets();
@@ -2200,8 +2757,6 @@
             e.preventDefault();
             const index = parseInt(document.getElementById('editIndex').value, 10);
             const name = document.getElementById('eventName').value.trim();
-            const startDate = inputDateToConfig(document.getElementById('startDate').value);
-            const endDate = inputDateToConfig(document.getElementById('endDate').value);
             const mode = document.getElementById('eventMode').value;
             const enabled = document.getElementById('eventEnabled').checked;
             const priority = parseInt(document.getElementById('eventPriority').value, 10);
@@ -2212,7 +2767,16 @@
                 return;
             }
 
-            const eventData = { name, start_date: startDate, end_date: endDate, patterns, mode, priority, enabled };
+            const eventData = { name, patterns, mode, priority, enabled };
+            if (modalDateType === 'holiday') {
+                eventData.holiday = document.getElementById('eventHoliday').value;
+                eventData.offset_start = parseInt(document.getElementById('eventOffsetStart').value || '0', 10);
+                eventData.offset_end = parseInt(document.getElementById('eventOffsetEnd').value || '0', 10);
+            } else {
+                const recurring = document.getElementById('eventRecurring').checked;
+                eventData.start_date = inputDateToConfig(document.getElementById('startDate').value, recurring);
+                eventData.end_date = inputDateToConfig(document.getElementById('endDate').value, recurring);
+            }
 
             try {
                 const url = index >= 0 ? `${API}/api/events/${index}` : `${API}/api/events`;
@@ -2230,22 +2794,6 @@
                     await loadData();
                 } else {
                     showToast(resData.error || t('saveError'), 'error');
-                }
-            } catch (err) {
-                showToast(t('networkError'), 'error');
-            }
-        }
-
-        async function deleteEvent(index) {
-            if (!confirm(`${t('deleteConfirm')} "${events[index].name}"?`)) return;
-            try {
-                const res = await fetch(`${API}/api/events/${index}`, { method: 'DELETE' });
-                const resData = await res.json();
-                if (res.ok) {
-                    notifySyncOutcome(resData, t('eventDeleted'));
-                    await loadData();
-                } else {
-                    showToast(resData.error || t('deleteError'), 'error');
                 }
             } catch (err) {
                 showToast(t('networkError'), 'error');
@@ -2384,6 +2932,8 @@
             if (e.key === 'Escape') {
                 closeModal();
                 closeDefaultModal();
+                closeVideoModal();
+                closeConfirmModal();
             }
         });
 

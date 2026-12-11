@@ -11,15 +11,15 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY main.py .
 COPY fallback_config.yaml .
 COPY prerollarr_logo.png .
+COPY entrypoint.sh .
 COPY templates/ templates/
 
-# Create non-root user and volume directories
+# Create non-root user, volume directories, and executable entrypoint
 RUN addgroup --system prerollarr \
     && adduser --system --ingroup prerollarr prerollarr \
     && mkdir -p /config /local-preroll \
+    && chmod +x /app/entrypoint.sh \
     && chown -R prerollarr:prerollarr /app /config /local-preroll
-
-USER prerollarr
 
 # Ensure unbuffered output
 ENV PYTHONUNBUFFERED=1
@@ -31,5 +31,5 @@ EXPOSE 7919
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.getenv(\"WEB_PORT\", \"7919\")}/api/health', timeout=3)" || exit 1
 
-# Run the application
+ENTRYPOINT ["/app/entrypoint.sh"]
 CMD ["python", "-u", "main.py"]

@@ -14,12 +14,14 @@ Automates the management of pre-roll videos in Plex. PreRollarr monitors seasona
 
 - 🎬 Automatic pre-roll management for Plex (filters video files automatically)
 - 🌐 Built-in Web UI (`http://YOUR_HOST:7919`) with English & German (`EN`/`DE`) language switch
-- 📅 Event-based pre-roll rotation including cross-year date ranges (e.g. `YYYY-12-31` → `YYYY-01-02`)
-- 🔀 Event priority weighting (`priority`, higher number wins; list order breaks ties) with drag & drop, ▲/▼ buttons, and overlap/shadowing warnings
+- 📅 Event-based pre-roll rotation: recurring (`YYYY-MM-DD`), one-time (`2026-06-14`), cross-year (`YYYY-12-31` → `YYYY-01-02`), and movable holidays (Easter, Good Friday, Ascension, Pentecost, Mother's Day, Thanksgiving, 1st Advent)
+- 🔀 Event priority weighting (`priority`, higher number wins; list order breaks ties) with 12-month coverage timeline, drag & drop, ▲/▼ buttons, and overlap/shadowing warnings
 - 🎲 Random (`;`) or ➡ Sequential (`,`) Plex playback mode per event and default
 - ⏸️ Pause/enable events without deleting them
-- 🔄 Live Plex sync status, active file preview, manual **Sync Now**, and **Test Plex** connection check
-- 🐳 Multi-arch Docker support (`amd64` / `arm64`) with auto-initialized configuration
+- 🎬 Built-in browser video preview player (`/api/media`)
+- 🔄 Midnight-aligned polling (skipping redundant Plex PUTs), live Plex sync & drift verification, manual **Sync Now**, and **Test Plex**
+- 🔐 Optional HTTP Basic Auth (`AUTH_USER` / `AUTH_PASS`)
+- 🐳 Multi-arch Docker support (`amd64` / `arm64`) with `PUID`/`PGID` support and auto-initialized configuration
 
 ## Quick Start with Docker
 
@@ -84,6 +86,8 @@ Open `http://YOUR_HOST:7919` in your browser to manage events, reorder priority,
 | `PLEX_TIMEOUT` | `10` | HTTP request timeout in seconds for Plex API calls |
 | `LOG_LEVEL` | `INFO` | Python logging level (`DEBUG`, `INFO`, `WARNING`, `ERROR`) |
 | `CONFIG_PATH` | auto | Explicit path to `config.yaml` |
+| `PUID` / `PGID` | auto / `1000` | User/group ID for container file permissions |
+| `AUTH_USER` / `AUTH_PASS` | unset | Enables HTTP Basic Auth on Web UI & API (`/api/health` stays open) |
 
 ## Configuration
 
@@ -115,6 +119,15 @@ events:
     enabled: true
     patterns:
       - "/silvester"
+  - name: "Easter"
+    holiday: easter                       # Movable holiday (easter, good_friday, ascension, pentecost, mothers_day, thanksgiving_us, advent_1)
+    offset_start: -7                      # Days relative to holiday
+    offset_end: 1
+    mode: random
+    priority: 0
+    enabled: true
+    patterns:
+      - "/easter"
   - name: "Christmas"
     start_date: YYYY-12-01
     end_date: YYYY-12-30
@@ -164,7 +177,7 @@ Make sure `PYTHONUNBUFFERED=1` is set in `docker-compose.yml`.
 
 ### Permission denied errors
 
-The container runs as non-root user `prerollarr`. Ensure your mounted `./appdata` directory is writable and your pre-roll directory is readable.
+Use `PUID` and `PGID` in `docker-compose.yml` to match the owner of your host `./appdata` directory (or let `entrypoint.sh` auto-detect it). Ensure your pre-roll directory is readable.
 
 ## License
 
