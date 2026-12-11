@@ -1,8 +1,12 @@
 services:
   PreRollarr:
-    build: .
+    image: ghcr.io/sajiko5821/prerollarr:latest
+    # build: .
     container_name: PreRollarr
     environment:
+      # Timezone so midnight event switches match your local time
+      - TZ=Europe/Berlin
+
       # Disable Python buffering so logs appear immediately
       - PYTHONUNBUFFERED=1
 
@@ -14,13 +18,22 @@ services:
       - PLEX_PATH=/tests/PreRoll
 
       # How many times per day should the pre-rolls be updated?
-      - UPDATES_PER_DAY=24
+      - UPDATES_PER_DAY=4
+
+      # Optional overrides:
+      # - PUID=1000
+      # - PGID=1000
+      # - WEB_PORT=7919
+      # - PLEX_VERIFY_SSL=true
+      # - AUTH_USER=admin
+      # - AUTH_PASS=changeme
 
     ports:
       - "7919:7919"
     volumes:
-      # Configuration directory (rw so the web UI can save changes)
-      - ./appdata/config.yaml:/app/config.yaml
+      # Configuration directory (auto-creates config.yaml on first start;
+      # legacy ./appdata/config.yaml:/app/config.yaml mount is also still supported)
+      - ./appdata:/config
       # Pre-roll video files directory (map your local Plex media)
       - /LOCAL_FILE_PATH_TO/PreRoll:/local-preroll:ro
     restart: unless-stopped

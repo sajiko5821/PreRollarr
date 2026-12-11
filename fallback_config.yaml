@@ -9,63 +9,71 @@ always:
   patterns:
   - /
 events:
-- name: NewYear
-  start_date: YYYY-01-01
+- name: New Year
+  start_date: YYYY-12-31
   end_date: YYYY-01-02
+  priority: 10
   patterns:
   - /silvester
 - name: EarlyWinter
   start_date: YYYY-01-03
   end_date: YYYY-01-31
+  priority: -10
   patterns:
   - /winter
 - name: Valentines
   start_date: YYYY-02-14
   end_date: YYYY-02-15
+  priority: 10
   patterns:
   - /valentine
-- name: Easter
-  start_date: YYYY-03-28
-  end_date: YYYY-04-20
-  patterns:
-  - /easter
 - name: April Fools
   start_date: YYYY-04-01
   end_date: YYYY-04-01
+  priority: 10
   patterns:
   - /april_fools
+- name: Easter
+  holiday: easter
+  offset_start: -7
+  offset_end: 1
+  priority: 0
+  patterns:
+  - /easter
 - name: Fathers Day
-  start_date: YYYY-05-29
-  end_date: YYYY-05-29
+  holiday: ascension
+  offset_start: 0
+  offset_end: 0
+  priority: 10
   patterns:
   - /fathers_day
 - name: Beer Day
   start_date: YYYY-08-01
   end_date: YYYY-08-01
+  priority: 10
   patterns:
   - /beer_day
-- name: Autumn
-  start_date: YYYY-10-01
-  end_date: YYYY-10-31
-  patterns:
-  - /autumn
 - name: Halloween
   start_date: YYYY-10-12
   end_date: YYYY-10-31
+  priority: 10
   patterns:
   - /halloween
+- name: Autumn
+  start_date: YYYY-10-01
+  end_date: YYYY-10-31
+  priority: -10
+  patterns:
+  - /autumn
 - name: LateWinter
   start_date: YYYY-11-25
   end_date: YYYY-11-30
+  priority: -10
   patterns:
   - /winter
 - name: Christmas
   start_date: YYYY-12-01
   end_date: YYYY-12-30
+  priority: 0
   patterns:
   - /xmas
-- name: Silvester
-  start_date: YYYY-12-31
-  end_date: YYYY-12-31
-  patterns:
-  - /silvester
