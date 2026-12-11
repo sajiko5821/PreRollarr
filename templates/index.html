@@ -5,19 +5,45 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PreRollarr</title>
+    <link rel="icon" type="image/png" href="/logo.png">
     <style>
         :root {
-            --bg: #1a1a2e;
-            --surface: #16213e;
-            --surface2: #0f3460;
-            --accent: #e94560;
-            --accent-hover: #c73650;
-            --text: #eee;
-            --text-muted: #9a9ab0;
-            --success: #4caf50;
-            --border: #2a2a4a;
-            --radius: 10px;
-            --drag-bg: rgba(15, 52, 96, 0.5);
+            --bg: #0e0e10;
+            --surface: #161619;
+            --surface-hover: #1d1d21;
+            --surface-subtle: #121215;
+            --input-bg: #111113;
+            --border: #26262b;
+            --border-strong: #34343c;
+
+            --text: #f3f3f5;
+            --text-secondary: #b3b3bc;
+            --text-muted: #7e7e8a;
+
+            --amber: #e5a00d;
+            --amber-hover: #f0ae22;
+            --amber-soft: rgba(229, 160, 13, 0.12);
+            --amber-border: rgba(229, 160, 13, 0.35);
+
+            --success: #3fb950;
+            --success-soft: rgba(63, 185, 80, 0.12);
+            --success-border: rgba(63, 185, 80, 0.32);
+
+            --warning: #d29922;
+            --warning-soft: rgba(210, 153, 34, 0.12);
+            --warning-border: rgba(210, 153, 34, 0.35);
+
+            --danger: #e5534b;
+            --danger-soft: rgba(229, 83, 75, 0.12);
+            --danger-border: rgba(229, 83, 75, 0.36);
+
+            --slate: #899bb3;
+            --slate-soft: rgba(125, 143, 166, 0.14);
+            --slate-border: rgba(125, 143, 166, 0.3);
+
+            --radius: 8px;
+            --radius-sm: 6px;
+            --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         }
 
         * {
@@ -27,218 +53,594 @@
         }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
             background: var(--bg);
             color: var(--text);
             min-height: 100vh;
+            line-height: 1.45;
+            -webkit-font-smoothing: antialiased;
         }
 
-        header {
-            background: var(--surface);
+        /* Top Navigation */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            height: 56px;
+            background: rgba(19, 19, 22, 0.94);
+            backdrop-filter: blur(8px);
             border-bottom: 1px solid var(--border);
-            padding: 1rem 2rem;
+        }
+
+        .topbar-inner {
+            max-width: 980px;
+            height: 100%;
+            margin: 0 auto;
+            padding: 0 1.5rem;
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 1rem;
         }
 
-        header h1 {
-            font-size: 1.5rem;
-            font-weight: 700;
-        }
-
-        header h1 span {
-            color: var(--accent);
-        }
-
-        .lang-select {
-            background: var(--bg);
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            color: var(--text);
-            padding: 0.35rem 0.6rem;
-            font-size: 0.8rem;
-            cursor: pointer;
-        }
-
-        .lang-select:focus {
-            outline: none;
-            border-color: var(--accent);
-        }
-
-        .status-bar {
-            background: var(--surface);
-            border-bottom: 1px solid var(--border);
-            padding: 0.75rem 2rem;
+        .brand {
             display: flex;
-            gap: 2rem;
-            font-size: 0.85rem;
+            align-items: center;
+            gap: 0.6rem;
+            text-decoration: none;
+            color: var(--text);
+        }
+
+        .brand-logo {
+            height: 34px;
+            width: auto;
+            display: block;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+
+        .brand-name {
+            font-size: 1.05rem;
+            font-weight: 650;
+            letter-spacing: -0.02em;
+        }
+
+        .brand-name span {
+            color: var(--amber);
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .lang-switch {
+            display: inline-flex;
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 2px;
+        }
+
+        .lang-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: color 0.15s, background 0.15s;
+        }
+
+        .lang-btn:hover {
+            color: var(--text);
+        }
+
+        .lang-btn.active {
+            background: var(--surface-hover);
+            color: var(--text);
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.48rem 0.9rem;
+            border-radius: var(--radius-sm);
+            border: 1px solid transparent;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+            white-space: nowrap;
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--amber);
+            color: #111113;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--amber-hover);
+        }
+
+        .btn-ghost {
+            background: var(--surface);
+            border-color: var(--border);
+            color: var(--text-secondary);
+        }
+
+        .btn-ghost:hover:not(:disabled) {
+            background: var(--surface-hover);
+            border-color: var(--border-strong);
+            color: var(--text);
+        }
+
+        .btn-sm {
+            padding: 0.36rem 0.72rem;
+            font-size: 0.78rem;
+        }
+
+        .btn-icon {
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: var(--radius-sm);
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s, border-color 0.15s;
+        }
+
+        .btn-icon:hover:not(:disabled) {
+            background: var(--surface-hover);
+            border-color: var(--border);
+            color: var(--text);
+        }
+
+        .btn-icon.danger:hover:not(:disabled) {
+            background: var(--danger-soft);
+            border-color: var(--danger-border);
+            color: var(--danger);
+        }
+
+        .btn-icon:disabled {
+            opacity: 0.25;
+            cursor: not-allowed;
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 980px;
+            margin: 0 auto;
+            padding: 1.75rem 1.5rem 3.5rem;
+        }
+
+        /* Summary Studio Panel */
+        .status-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            margin-bottom: 1.75rem;
+            overflow: hidden;
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .status-cell {
+            padding: 0.95rem 1.15rem;
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 0.32rem;
+            min-width: 0;
+        }
+
+        .status-cell:last-child {
+            border-right: none;
+        }
+
+        .eyebrow {
+            font-size: 0.68rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
             color: var(--text-muted);
         }
 
-        .status-bar .active-event {
-            color: var(--success);
+        .status-value {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            font-size: 0.9rem;
             font-weight: 600;
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
         }
 
-        .container {
-            max-width: 900px;
-            margin: 0 auto;
-            padding: 2rem;
+        .status-sub {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            flex-wrap: wrap;
         }
 
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        .status-dot.ok {
+            background: var(--success);
+            box-shadow: 0 0 0 3px var(--success-soft);
+        }
+
+        .status-dot.err {
+            background: var(--danger);
+            box-shadow: 0 0 0 3px var(--danger-soft);
+        }
+
+        .status-dot.amber {
+            background: var(--amber);
+            box-shadow: 0 0 0 3px var(--amber-soft);
+        }
+
+        .link-btn {
+            background: none;
+            border: none;
+            color: var(--amber);
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .link-btn:hover {
+            color: var(--amber-hover);
+            text-decoration: underline;
+        }
+
+        .preview-drawer {
+            display: none;
+            background: var(--surface-subtle);
+            border-top: 1px solid var(--border);
+            padding: 0.85rem 1.15rem;
+        }
+
+        .preview-drawer.open {
+            display: block;
+        }
+
+        .preview-drawer-title {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 0.45rem;
+        }
+
+        .preview-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            font-family: var(--mono);
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            max-height: 170px;
+            overflow-y: auto;
+        }
+
+        /* Section Headers */
         .section-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 1rem;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .section-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
         }
 
         .section-header h2 {
-            font-size: 1.2rem;
-            font-weight: 600;
-        }
-
-        .btn {
-            padding: 0.5rem 1rem;
-            border: none;
-            border-radius: var(--radius);
-            cursor: pointer;
-            font-size: 0.85rem;
-            font-weight: 600;
-            transition: background 0.2s;
-        }
-
-        .btn-primary {
-            background: var(--accent);
-            color: #fff;
-        }
-
-        .btn-primary:hover {
-            background: var(--accent-hover);
-        }
-
-        .btn-secondary {
-            background: var(--surface2);
+            font-size: 0.95rem;
+            font-weight: 650;
+            letter-spacing: -0.01em;
             color: var(--text);
         }
 
-        .btn-secondary:hover {
-            background: #1a4a7a;
+        .count-pill {
+            font-size: 0.72rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-muted);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 0.08rem 0.45rem;
+            border-radius: 999px;
         }
 
-        .btn-danger {
-            background: transparent;
-            color: var(--accent);
-            border: 1px solid var(--accent);
+        .section-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
         }
 
-        .btn-danger:hover {
-            background: var(--accent);
-            color: #fff;
-        }
-
-        .btn-sm {
-            padding: 0.35rem 0.7rem;
-            font-size: 0.8rem;
-        }
-
-        /* Default section */
+        /* Default Card */
         .default-card {
             background: var(--surface);
             border: 1px solid var(--border);
             border-radius: var(--radius);
-            padding: 1.25rem;
-            margin-bottom: 2rem;
+            padding: 0.9rem 1.15rem;
+            margin-bottom: 1.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
         }
 
-        .default-card .label {
-            font-size: 0.8rem;
-            color: var(--text-muted);
-            margin-bottom: 0.3rem;
-        }
-
-        .default-card .value {
-            font-family: monospace;
-            font-size: 0.95rem;
-        }
-
-        /* Event cards */
-        .events-grid {
+        .default-left {
             display: flex;
             flex-direction: column;
+            gap: 0.35rem;
+            min-width: 0;
+        }
+
+        .folder-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+        }
+
+        .code-chip {
+            font-family: var(--mono);
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            padding: 0.18rem 0.5rem;
+            border-radius: 5px;
+        }
+
+        .default-right {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            flex-wrap: wrap;
+        }
+
+        /* Badges / Pills */
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.28rem;
+            font-size: 0.71rem;
+            font-weight: 600;
+            padding: 0.14rem 0.5rem;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.3;
+        }
+
+        .pill-active {
+            background: var(--success-soft);
+            color: var(--success);
+            border-color: var(--success-border);
+        }
+
+        .pill-paused {
+            background: rgba(126, 126, 138, 0.12);
+            color: var(--text-muted);
+            border-color: var(--border);
+        }
+
+        .pill-warn {
+            background: var(--warning-soft);
+            color: var(--warning);
+            border-color: var(--warning-border);
+        }
+
+        .pill-prio-high {
+            background: var(--amber-soft);
+            color: var(--amber);
+            border-color: var(--amber-border);
+        }
+
+        .pill-prio-normal {
+            background: transparent;
+            color: var(--text-muted);
+            border-color: var(--border);
+        }
+
+        .pill-prio-low {
+            background: var(--slate-soft);
+            color: var(--slate);
+            border-color: var(--slate-border);
+        }
+
+        .pill-neutral {
+            background: var(--input-bg);
+            color: var(--text-secondary);
+            border-color: var(--border);
+        }
+
+        /* 12-Month Year Coverage Ruler */
+        .ruler-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 0.75rem 1rem 0.85rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .ruler-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.45rem;
+            gap: 0.5rem;
+        }
+
+        .ruler-legend {
+            display: flex;
+            align-items: center;
             gap: 0.75rem;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .ruler-legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .ruler-swatch {
+            width: 8px;
+            height: 8px;
+            border-radius: 2px;
+        }
+
+        .ruler-months {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            font-size: 0.66rem;
+            color: var(--text-muted);
+            margin-bottom: 0.28rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .ruler-months span {
+            padding-left: 2px;
+            border-left: 1px solid var(--border);
+        }
+
+        .ruler-track {
+            position: relative;
+            height: 10px;
+            background: #202026;
+            border-radius: 4px;
+            overflow: hidden;
+            display: flex;
+        }
+
+        .ruler-seg {
+            height: 100%;
+            border-right: 1px solid var(--bg);
+            transition: opacity 0.15s;
+        }
+
+        .ruler-seg:last-child {
+            border-right: none;
+        }
+
+        .ruler-seg.clickable {
+            cursor: pointer;
+        }
+
+        .ruler-seg.clickable:hover {
+            opacity: 0.82;
+        }
+
+        .ruler-today {
+            position: absolute;
+            top: -2px;
+            bottom: -2px;
+            width: 2px;
+            background: #ffffff;
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7);
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* Event Cards */
+        .events-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
         }
 
         .event-card {
             background: var(--surface);
             border: 1px solid var(--border);
             border-radius: var(--radius);
-            padding: 1.25rem;
+            padding: 0.88rem 1rem;
             display: grid;
             grid-template-columns: auto 1fr auto;
-            gap: 1rem;
+            gap: 0.85rem;
             align-items: center;
-            transition: border-color 0.2s, opacity 0.2s, transform 0.2s;
+            transition: border-color 0.15s, background 0.15s, opacity 0.15s;
         }
 
         .event-card:hover {
-            border-color: var(--surface2);
+            border-color: var(--border-strong);
+            background: #18181c;
         }
 
         .event-card.active {
             border-left: 3px solid var(--success);
+            padding-left: calc(1rem - 2px);
         }
 
-        .event-info h3 {
-            font-size: 1rem;
-            margin-bottom: 0.4rem;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
+        .event-card.paused {
+            opacity: 0.56;
         }
 
-        .event-info .badge {
-            font-size: 0.65rem;
-            background: var(--success);
-            color: #fff;
-            padding: 0.15rem 0.5rem;
-            border-radius: 20px;
-            text-transform: uppercase;
-            font-weight: 700;
+        .event-card.flash-highlight {
+            border-color: var(--amber);
+            box-shadow: 0 0 0 2px var(--amber-soft);
         }
 
-        .event-meta {
-            display: flex;
-            gap: 1.5rem;
-            font-size: 0.85rem;
-            color: var(--text-muted);
-        }
-
-        .event-meta span {
-            display: flex;
-            align-items: center;
-            gap: 0.3rem;
-        }
-
-        .event-meta span:first-child {
-            min-width: 18em;
-        }
-
-        .event-actions {
-            display: flex;
-            gap: 0.5rem;
-        }
-
-        /* Drag & Drop */
         .drag-handle {
             cursor: grab;
-            color: var(--text-muted);
-            font-size: 1.3rem;
-            user-select: none;
+            color: #555561;
             display: flex;
             align-items: center;
-            padding: 0.25rem;
+            justify-content: center;
+            padding: 0.25rem 0.1rem;
+            user-select: none;
+            transition: color 0.15s;
+        }
+
+        .drag-handle:hover {
+            color: var(--text-secondary);
         }
 
         .drag-handle:active {
@@ -246,24 +648,129 @@
         }
 
         .event-card.dragging {
-            opacity: 0.4;
-            transform: scale(0.98);
+            opacity: 0.35;
         }
 
         .event-card.drag-over {
-            border-color: var(--accent);
-            background: var(--drag-bg);
+            border-color: var(--amber);
+            background: var(--amber-soft);
         }
 
-        /* Modal */
+        .event-main {
+            min-width: 0;
+        }
+
+        .event-title-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            margin-bottom: 0.35rem;
+        }
+
+        .event-name {
+            font-size: 0.94rem;
+            font-weight: 600;
+            color: var(--text);
+            letter-spacing: -0.01em;
+        }
+
+        .event-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.35rem 1.15rem;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .meta-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            min-width: 0;
+        }
+
+        .meta-item svg {
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        .meta-date {
+            min-width: 13.5em;
+        }
+
+        .meta-path {
+            font-family: var(--mono);
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            word-break: break-all;
+        }
+
+        .meta-warn {
+            color: var(--warning);
+            font-weight: 600;
+        }
+
+        .meta-warn svg {
+            color: var(--warning);
+        }
+
+        .overlap-notice {
+            margin-top: 0.5rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.75rem;
+            color: var(--warning);
+            background: var(--warning-soft);
+            border-left: 2px solid var(--warning);
+            padding: 0.25rem 0.55rem;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .overlap-notice.shadowed {
+            color: #f38882;
+            background: var(--danger-soft);
+            border-left-color: var(--danger);
+        }
+
+        .event-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.15rem;
+            background: var(--surface-subtle);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 2px;
+        }
+
+        .empty-state {
+            background: var(--surface);
+            border: 1px dashed var(--border-strong);
+            border-radius: var(--radius);
+            text-align: center;
+            padding: 3rem 1.5rem;
+            color: var(--text-muted);
+        }
+
+        .empty-state p {
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+
+        /* Modals */
         .modal-overlay {
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.7);
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(2px);
             z-index: 100;
             justify-content: center;
             align-items: center;
+            padding: 1rem;
         }
 
         .modal-overlay.open {
@@ -272,16 +779,31 @@
 
         .modal {
             background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            padding: 2rem;
-            width: 90%;
-            max-width: 500px;
+            border: 1px solid var(--border-strong);
+            border-radius: 10px;
+            width: 100%;
+            max-width: 520px;
+            max-height: 92vh;
+            overflow-y: auto;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
         }
 
-        .modal h2 {
-            margin-bottom: 1.5rem;
-            font-size: 1.1rem;
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.15rem 1.4rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .modal-header h2 {
+            font-size: 1rem;
+            font-weight: 650;
+            letter-spacing: -0.01em;
+        }
+
+        .modal-body {
+            padding: 1.3rem 1.4rem 1.4rem;
         }
 
         .form-group {
@@ -290,79 +812,199 @@
 
         .form-group label {
             display: block;
-            font-size: 0.8rem;
-            color: var(--text-muted);
-            margin-bottom: 0.3rem;
+            font-size: 0.76rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.35rem;
             font-weight: 600;
         }
 
         .form-group input,
         .form-group select {
             width: 100%;
-            padding: 0.6rem 0.8rem;
-            background: var(--bg);
+            padding: 0.55rem 0.75rem;
+            background: var(--input-bg);
             border: 1px solid var(--border);
-            border-radius: 6px;
+            border-radius: var(--radius-sm);
             color: var(--text);
-            font-size: 0.9rem;
+            font-size: 0.86rem;
+            transition: border-color 0.15s, box-shadow 0.15s;
         }
 
         .form-group input:focus,
         .form-group select:focus {
             outline: none;
-            border-color: var(--accent);
+            border-color: var(--amber);
+            box-shadow: 0 0 0 3px var(--amber-soft);
         }
 
-        .form-group select option {
-            background: var(--bg);
+        .form-group input[type="date"] {
+            color-scheme: dark;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.85rem;
+        }
+
+        .hint {
+            font-size: 0.73rem;
+            color: var(--text-muted);
+            margin-top: 0.3rem;
+            line-height: 1.4;
+        }
+
+        /* Switch Toggle */
+        .switch-wrap {
+            display: flex;
+            align-items: center;
+            height: 36px;
+        }
+
+        .form-group label.switch {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            cursor: pointer;
+            font-size: 0.84rem;
+            font-weight: 500;
+            color: var(--text);
+            margin-bottom: 0;
+        }
+
+        .form-group label.switch input {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+            padding: 0;
+            margin: 0;
+            border: 0;
+        }
+
+        .switch-track {
+            display: inline-block;
+            width: 36px;
+            height: 20px;
+            background: #2b2b33;
+            border: 1px solid var(--border-strong);
+            border-radius: 999px;
+            position: relative;
+            transition: background 0.18s, border-color 0.18s;
+            flex-shrink: 0;
+        }
+
+        .switch-track::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--text-secondary);
+            transition: transform 0.18s, background 0.18s;
+        }
+
+        .form-group label.switch input:checked + .switch-track {
+            background: var(--amber);
+            border-color: var(--amber);
+        }
+
+        .form-group label.switch input:checked + .switch-track::after {
+            transform: translateX(16px);
+            background: #111113;
+        }
+
+        .form-group label.switch input:focus-visible + .switch-track {
+            box-shadow: 0 0 0 3px var(--amber-soft);
+            border-color: var(--amber);
+        }
+
+        /* Priority Presets */
+        .prio-presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+            margin-top: 0.45rem;
+        }
+
+        .prio-preset-btn {
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            border-radius: 5px;
+            padding: 0.22rem 0.55rem;
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: border-color 0.15s, color 0.15s, background 0.15s;
+        }
+
+        .prio-preset-btn:hover {
+            border-color: var(--border-strong);
             color: var(--text);
         }
 
-        /* Date picker dark theme */
-        .form-group input[type="date"] {
-            color-scheme: dark;
+        .prio-preset-btn:focus {
+            outline: none;
         }
 
-        /* Folder select + custom input combo */
+        .prio-preset-btn:focus-visible {
+            outline: 2px solid var(--amber);
+            outline-offset: 1px;
+        }
+
+        .prio-preset-btn.active {
+            background: var(--amber-soft);
+            border-color: var(--amber-border);
+            color: var(--amber);
+        }
+
+        /* Folder Picker */
         .folder-combo {
             display: flex;
             flex-direction: column;
-            gap: 0.5rem;
+            gap: 0.45rem;
         }
 
         .folder-tags {
             display: flex;
             flex-wrap: wrap;
-            gap: 0.4rem;
-            min-height: 1.5rem;
+            gap: 0.35rem;
+            min-height: 1.4rem;
         }
 
         .folder-tag {
             display: inline-flex;
             align-items: center;
-            gap: 0.3rem;
-            background: var(--surface2);
+            gap: 0.35rem;
+            background: var(--input-bg);
+            border: 1px solid var(--border-strong);
             color: var(--text);
-            padding: 0.25rem 0.6rem;
-            border-radius: 20px;
-            font-size: 0.8rem;
-            font-family: monospace;
+            padding: 0.22rem 0.5rem;
+            border-radius: 5px;
+            font-size: 0.78rem;
+            font-family: var(--mono);
         }
 
         .folder-tag .remove-tag {
             cursor: pointer;
             color: var(--text-muted);
-            font-size: 0.9rem;
-            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            padding: 1px;
         }
 
         .folder-tag .remove-tag:hover {
-            color: var(--accent);
+            color: var(--danger);
         }
 
         .folder-add-row {
             display: flex;
-            gap: 0.5rem;
+            gap: 0.45rem;
         }
 
         .folder-add-row select,
@@ -370,184 +1012,354 @@
             flex: 1;
         }
 
-        .folder-add-row .btn {
-            flex-shrink: 0;
-        }
-
-        .form-group .hint {
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            margin-top: 0.25rem;
-        }
-
-        .form-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1rem;
-        }
-
         .modal-actions {
             display: flex;
             justify-content: flex-end;
             gap: 0.5rem;
-            margin-top: 1.5rem;
+            margin-top: 1.35rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
         }
 
-        .empty-state {
-            text-align: center;
-            padding: 3rem 1rem;
-            color: var(--text-muted);
-        }
-
-        .empty-state p {
-            margin-bottom: 1rem;
-        }
-
+        /* Toast */
         .toast {
             position: fixed;
-            bottom: 2rem;
-            right: 2rem;
-            background: var(--success);
-            color: #fff;
-            padding: 0.75rem 1.25rem;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            background: #1c1c21;
+            color: var(--text);
+            border: 1px solid var(--border-strong);
+            border-left: 3px solid var(--success);
+            padding: 0.72rem 1rem;
             border-radius: var(--radius);
-            font-size: 0.85rem;
-            font-weight: 600;
+            font-size: 0.82rem;
+            font-weight: 500;
             opacity: 0;
-            transition: opacity 0.3s;
+            transform: translateY(6px);
+            pointer-events: none;
+            transition: opacity 0.2s, transform 0.2s;
             z-index: 200;
+            max-width: 400px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
         }
 
         .toast.show {
             opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast.warning {
+            border-left-color: var(--warning);
         }
 
         .toast.error {
-            background: var(--accent);
+            border-left-color: var(--danger);
+        }
+
+        @media (max-width: 720px) {
+            .topbar-inner,
+            .container {
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }
+
+            .status-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .status-cell {
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+            }
+
+            .status-cell:last-child {
+                border-bottom: none;
+            }
+
+            .event-card {
+                grid-template-columns: auto 1fr;
+            }
+
+            .event-actions {
+                grid-column: 1 / -1;
+                justify-self: end;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .ruler-legend {
+                display: none;
+            }
         }
     </style>
 </head>
 
 <body>
 
-    <header>
-        <h1>Pre<span>Rollarr</span></h1>
-        <select class="lang-select" id="langSelect" onchange="setLang(this.value)">
-            <option value="en">English</option>
-            <option value="de">Deutsch</option>
-        </select>
-    </header>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <img src="/logo.png" alt="PreRollarr" class="brand-logo">
+                <span class="brand-name">Pre<span>Rollarr</span></span>
+            </div>
 
-    <div class="status-bar" id="statusBar">
-        <span>Loading…</span>
-    </div>
-
-    <div class="container">
-        <!-- Default Pre-Rolls -->
-        <div class="section-header">
-            <h2 data-i18n="defaultTitle">Default Pre-Rolls</h2>
-            <button class="btn btn-secondary btn-sm" onclick="editDefault()" data-i18n="edit">Edit</button>
-        </div>
-        <div class="default-card" id="defaultCard">
-            <div class="label" data-i18n="defaultLabel">Folder (used when no event is active)</div>
-            <div class="value" id="defaultPatterns">/</div>
-        </div>
-
-        <!-- Events -->
-        <div class="section-header">
-            <h2 data-i18n="eventsTitle">Events</h2>
-            <button class="btn btn-primary" onclick="openModal()" data-i18n="newEvent">+ New Event</button>
-        </div>
-        <div class="events-grid" id="eventsGrid">
-            <div class="empty-state">
-                <p data-i18n="noEvents">No events configured.</p>
-                <button class="btn btn-primary" onclick="openModal()" data-i18n="createFirst">Create first
-                    event</button>
+            <div class="header-controls">
+                <button class="btn btn-ghost btn-sm" id="testPlexBtn" onclick="testPlex()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22v-5" />
+                        <path d="M9 8V2" />
+                        <path d="M15 8V2" />
+                        <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
+                    </svg>
+                    <span data-i18n="testPlex">Test Plex</span>
+                </button>
+                <button class="btn btn-primary btn-sm" id="syncNowBtn" onclick="syncNow()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                        <path d="M3 3v5h5" />
+                        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                        <path d="M16 16h5v5" />
+                    </svg>
+                    <span data-i18n="syncNow">Sync Now</span>
+                </button>
+                <div class="lang-switch" role="group" aria-label="Language">
+                    <button type="button" class="lang-btn" id="langBtnEn" onclick="setLang('en')">EN</button>
+                    <button type="button" class="lang-btn" id="langBtnDe" onclick="setLang('de')">DE</button>
+                </div>
             </div>
         </div>
-    </div>
+    </header>
+
+    <main class="container">
+        <!-- Studio Status Panel -->
+        <section class="status-panel" id="statusPanel">
+            <div class="status-grid" id="statusGrid">
+                <div class="status-cell">
+                    <span class="eyebrow" data-i18n="eyebrowActive">Active Rule</span>
+                    <div class="status-value" data-i18n="loading">Loading…</div>
+                </div>
+            </div>
+            <div class="preview-drawer" id="previewDrawer">
+                <div class="preview-drawer-title" data-i18n="activeFilesTitle">Active Plex Pre-Roll Files</div>
+                <ul class="preview-list" id="previewList"></ul>
+            </div>
+        </section>
+
+        <!-- Default Pre-Rolls -->
+        <section>
+            <div class="section-header">
+                <div class="section-title-wrap">
+                    <h2 data-i18n="defaultTitle">Default Pre-Rolls</h2>
+                </div>
+            </div>
+            <div class="default-card" id="defaultCard">
+                <div class="default-left">
+                    <span class="eyebrow" data-i18n="defaultLabel">Fallback when no event matches</span>
+                    <div class="folder-chips" id="defaultPatterns">
+                        <span class="code-chip">/</span>
+                    </div>
+                </div>
+                <div class="default-right">
+                    <div class="default-right" id="defaultBadges"></div>
+                    <button class="btn btn-ghost btn-sm" onclick="editDefault()">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 20h9" />
+                            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                        </svg>
+                        <span data-i18n="edit">Edit</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Events -->
+        <section>
+            <div class="section-header">
+                <div class="section-title-wrap">
+                    <h2 data-i18n="eventsTitle">Events</h2>
+                    <span class="count-pill" id="eventsCount">0</span>
+                </div>
+                <div class="section-actions">
+                    <button class="btn btn-ghost btn-sm" onclick="sortEventsByPriority()">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m3 16 4 4 4-4" />
+                            <path d="M7 20V4" />
+                            <path d="M11 4h10" />
+                            <path d="M11 8h7" />
+                            <path d="M11 12h4" />
+                        </svg>
+                        <span data-i18n="sortByPriority">Sort by Priority</span>
+                    </button>
+                    <button class="btn btn-primary btn-sm" onclick="openModal()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 5v14" />
+                            <path d="M5 12h14" />
+                        </svg>
+                        <span data-i18n="newEvent">New Event</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 12-Month Coverage Ruler -->
+            <div class="ruler-card" id="yearRulerCard">
+                <div class="ruler-header">
+                    <span class="eyebrow" id="rulerTitle">Year Schedule</span>
+                    <div class="ruler-legend">
+                        <span class="ruler-legend-item"><span class="ruler-swatch" style="background: var(--amber);"></span><span data-i18n="legendToday">Active today</span></span>
+                        <span class="ruler-legend-item"><span class="ruler-swatch" style="background: #4e5669;"></span><span data-i18n="legendScheduled">Event</span></span>
+                        <span class="ruler-legend-item"><span class="ruler-swatch" style="background: #202026; border: 1px solid #34343c;"></span><span data-i18n="legendDefault">Default</span></span>
+                    </div>
+                </div>
+                <div class="ruler-months" id="rulerMonths"></div>
+                <div class="ruler-track" id="rulerTrack"></div>
+            </div>
+
+            <div class="events-list" id="eventsGrid"></div>
+        </section>
+    </main>
 
     <!-- Event Modal -->
     <div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
-        <div class="modal">
-            <h2 id="modalTitle" data-i18n="newEventTitle">New Event</h2>
-            <form id="eventForm" onsubmit="saveEvent(event)">
-                <input type="hidden" id="editIndex" value="-1">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+            <div class="modal-header">
+                <h2 id="modalTitle" data-i18n="newEventTitle">New Event</h2>
+                <button type="button" class="btn-icon" onclick="closeModal()" aria-label="Close">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6 6 18" />
+                        <path d="m6 6 12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="eventForm" onsubmit="saveEvent(event)">
+                    <input type="hidden" id="editIndex" value="-1">
 
-                <div class="form-group">
-                    <label for="eventName" data-i18n="name">Name</label>
-                    <input type="text" id="eventName" required>
-                </div>
-
-                <div class="form-row">
                     <div class="form-group">
-                        <label for="startDate" data-i18n="startLabel">Start</label>
-                        <input type="date" id="startDate" required>
+                        <label for="eventName" data-i18n="name">Name</label>
+                        <input type="text" id="eventName" required>
                     </div>
-                    <div class="form-group">
-                        <label for="endDate" data-i18n="endLabel">End</label>
-                        <input type="date" id="endDate" required>
-                    </div>
-                </div>
 
-                <div class="form-group">
-                    <label data-i18n="folder">Folder</label>
-                    <div class="folder-combo">
-                        <div class="folder-tags" id="eventFolderTags"></div>
-                        <div class="folder-add-row">
-                            <select id="eventFolderSelect">
-                                <option value="" data-i18n="selectFolder">— Select folder —</option>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="startDate" data-i18n="startLabel">Start</label>
+                            <input type="date" id="startDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="endDate" data-i18n="endLabel">End</label>
+                            <input type="date" id="endDate" required>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-top: -0.55rem;">
+                        <div class="hint" data-i18n="crossYearHint">Cross-year ranges (e.g. Dec 31 → Jan 2) are supported automatically.</div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="eventMode" data-i18n="playMode">Playback Mode</label>
+                            <select id="eventMode">
+                                <option value="random" data-i18n="modeRandomOption">Random (;)</option>
+                                <option value="sequential" data-i18n="modeSequentialOption">Sequential (,)</option>
                             </select>
-                            <button type="button" class="btn btn-secondary btn-sm" onclick="addSelectedFolder('event')"
-                                data-i18n="add">Add</button>
                         </div>
-                        <div class="folder-add-row">
-                            <input type="text" id="eventFolderCustom" data-i18n-placeholder="customFolderPlaceholder">
-                            <button type="button" class="btn btn-secondary btn-sm" onclick="addCustomFolder('event')"
-                                data-i18n="add">Add</button>
+                        <div class="form-group">
+                            <label data-i18n="statusFieldLabel">Status</label>
+                            <div class="switch-wrap">
+                                <label class="switch">
+                                    <input type="checkbox" id="eventEnabled" checked>
+                                    <span class="switch-track"></span>
+                                    <span data-i18n="eventEnabledLabel">Event enabled</span>
+                                </label>
+                            </div>
                         </div>
                     </div>
-                    <div class="hint" data-i18n="folderHint">Select from available folders or type a custom path</div>
-                </div>
 
-                <div class="modal-actions">
-                    <button type="button" class="btn btn-secondary" onclick="closeModal()"
-                        data-i18n="cancel">Cancel</button>
-                    <button type="submit" class="btn btn-primary" data-i18n="save">Save</button>
-                </div>
-            </form>
+                    <div class="form-group">
+                        <label for="eventPriority" data-i18n="priorityLabel">Priority (Weight)</label>
+                        <input type="number" id="eventPriority" min="-1000" max="1000" step="1" value="0" required oninput="syncPriorityPresets()">
+                        <div class="prio-presets" id="prioPresets">
+                            <button type="button" class="prio-preset-btn" data-prio="-10" onclick="setPriorityPreset(-10)" data-i18n="prioLow">Low (-10)</button>
+                            <button type="button" class="prio-preset-btn" data-prio="0" onclick="setPriorityPreset(0)" data-i18n="prioNormal">Normal (0)</button>
+                            <button type="button" class="prio-preset-btn" data-prio="10" onclick="setPriorityPreset(10)" data-i18n="prioHigh">High (10)</button>
+                            <button type="button" class="prio-preset-btn" data-prio="20" onclick="setPriorityPreset(20)" data-i18n="prioCritical">Critical (20)</button>
+                        </div>
+                        <div class="hint" data-i18n="priorityHint">Higher value = higher priority on overlapping dates. Ties use list order (top wins).</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label data-i18n="folder">Folder</label>
+                        <div class="folder-combo">
+                            <div class="folder-tags" id="eventFolderTags"></div>
+                            <div class="folder-add-row">
+                                <select id="eventFolderSelect">
+                                    <option value="" data-i18n="selectFolder">— Select folder —</option>
+                                </select>
+                                <button type="button" class="btn btn-ghost btn-sm" onclick="addSelectedFolder('event')" data-i18n="add">Add</button>
+                            </div>
+                            <div class="folder-add-row">
+                                <input type="text" id="eventFolderCustom" data-i18n-placeholder="customFolderPlaceholder" onkeydown="handleCustomFolderKey(event, 'event')">
+                                <button type="button" class="btn btn-ghost btn-sm" onclick="addCustomFolder('event')" data-i18n="add">Add</button>
+                            </div>
+                        </div>
+                        <div class="hint" data-i18n="folderHint">Select from available folders or type a custom path</div>
+                    </div>
+
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-ghost" onclick="closeModal()" data-i18n="cancel">Cancel</button>
+                        <button type="submit" class="btn btn-primary" data-i18n="save">Save</button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 
     <!-- Default Edit Modal -->
     <div class="modal-overlay" id="defaultModalOverlay" onclick="closeDefaultModalOutside(event)">
-        <div class="modal">
-            <h2 data-i18n="editDefaultTitle">Edit Default Pre-Rolls</h2>
-            <form id="defaultForm" onsubmit="saveDefault(event)">
-                <div class="form-group">
-                    <label data-i18n="folder">Folder</label>
-                    <div class="folder-combo">
-                        <div class="folder-tags" id="defaultFolderTags"></div>
-                        <div class="folder-add-row">
-                            <select id="defaultFolderSelect">
-                                <option value="" data-i18n="selectFolder">— Select folder —</option>
-                            </select>
-                            <button type="button" class="btn btn-secondary btn-sm"
-                                onclick="addSelectedFolder('default')" data-i18n="add">Add</button>
-                        </div>
-                        <div class="folder-add-row">
-                            <input type="text" id="defaultFolderCustom" data-i18n-placeholder="customFolderPlaceholder">
-                            <button type="button" class="btn btn-secondary btn-sm" onclick="addCustomFolder('default')"
-                                data-i18n="add">Add</button>
-                        </div>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="defaultModalTitle">
+            <div class="modal-header">
+                <h2 id="defaultModalTitle" data-i18n="editDefaultTitle">Edit Default Pre-Rolls</h2>
+                <button type="button" class="btn-icon" onclick="closeDefaultModal()" aria-label="Close">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6 6 18" />
+                        <path d="m6 6 12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="defaultForm" onsubmit="saveDefault(event)">
+                    <div class="form-group">
+                        <label for="defaultMode" data-i18n="playMode">Playback Mode</label>
+                        <select id="defaultMode">
+                            <option value="random" data-i18n="modeRandomOption">Random (;)</option>
+                            <option value="sequential" data-i18n="modeSequentialOption">Sequential (,)</option>
+                        </select>
                     </div>
-                </div>
-                <div class="modal-actions">
-                    <button type="button" class="btn btn-secondary" onclick="closeDefaultModal()"
-                        data-i18n="cancel">Cancel</button>
-                    <button type="submit" class="btn btn-primary" data-i18n="save">Save</button>
-                </div>
-            </form>
+
+                    <div class="form-group">
+                        <label data-i18n="folder">Folder</label>
+                        <div class="folder-combo">
+                            <div class="folder-tags" id="defaultFolderTags"></div>
+                            <div class="folder-add-row">
+                                <select id="defaultFolderSelect">
+                                    <option value="" data-i18n="selectFolder">— Select folder —</option>
+                                </select>
+                                <button type="button" class="btn btn-ghost btn-sm" onclick="addSelectedFolder('default')" data-i18n="add">Add</button>
+                            </div>
+                            <div class="folder-add-row">
+                                <input type="text" id="defaultFolderCustom" data-i18n-placeholder="customFolderPlaceholder" onkeydown="handleCustomFolderKey(event, 'default')">
+                                <button type="button" class="btn btn-ghost btn-sm" onclick="addCustomFolder('default')" data-i18n="add">Add</button>
+                            </div>
+                        </div>
+                        <div class="hint" data-i18n="defaultFolderHint">Select from available folders or type a custom path.</div>
+                    </div>
+
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-ghost" onclick="closeDefaultModal()" data-i18n="cancel">Cancel</button>
+                        <button type="submit" class="btn btn-primary" data-i18n="save">Save</button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 
@@ -557,25 +1369,53 @@
     <script>
         const API = '';
 
+        // ——— Inline SVG Icons ———
+        const ICONS = {
+            grip: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="5" r="1.6"/><circle cx="15" cy="5" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="19" r="1.6"/><circle cx="15" cy="19" r="1.6"/></svg>',
+            calendar: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+            folder: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>',
+            film: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 8h5M17 8h5M2 16h5M17 16h5"/></svg>',
+            shuffle: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>',
+            listOrdered: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h11M10 12h11M10 18h11M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>',
+            up: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>',
+            down: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+            pause: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
+            play: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>',
+            pencil: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+            trash: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+            warn: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>',
+            ban: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>',
+            close: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+        };
+
         // ——— i18n ———
         const LANGS = {
             en: {
+                eyebrowActive: 'Active Rule',
+                eyebrowMedia: 'Active Pre-Rolls',
+                eyebrowSync: 'Plex Sync',
                 defaultTitle: 'Default Pre-Rolls',
                 edit: 'Edit',
-                defaultLabel: 'Folder (used when no event is active)',
+                defaultLabel: 'Fallback when no event matches',
                 eventsTitle: 'Events',
-                newEvent: '+ New Event',
-                noEvents: 'No events configured.',
+                newEvent: 'New Event',
+                noEvents: 'No events configured yet.',
                 createFirst: 'Create first event',
                 newEventTitle: 'New Event',
                 editEventTitle: 'Edit Event',
                 name: 'Name',
                 startLabel: 'Start',
                 endLabel: 'End',
-                startHint: '',
-                endHint: '',
-                folder: 'Folder',
-                folderHint: 'Select from available folders or type a custom path',
+                crossYearHint: 'Cross-year ranges (e.g. Dec 31 → Jan 2) are supported automatically.',
+                playMode: 'Playback Mode',
+                statusFieldLabel: 'Status',
+                modeRandomOption: 'Random (;)',
+                modeSequentialOption: 'Sequential (,)',
+                modeRandomShort: 'Random',
+                modeSequentialShort: 'Sequential',
+                eventEnabledLabel: 'Event enabled',
+                folder: 'Folders',
+                folderHint: 'Select from available folders or type a custom path.',
                 cancel: 'Cancel',
                 save: 'Save',
                 add: 'Add',
@@ -584,15 +1424,52 @@
                 folderRequired: 'At least one folder is required',
                 editDefaultTitle: 'Edit Default Pre-Rolls',
                 defaultFolderHint: 'Select from available folders or type a custom path.',
-                activeEvent: 'Active event:',
-                noActive: 'No event active —',
-                defaultUsed: 'Default Pre-Rolls are in use',
+                defaultName: 'Default Fallback',
+                defaultSub: 'No seasonal event matched today',
+                eventRuleSub: 'Matched by schedule',
                 active: 'Active',
+                paused: 'Paused',
+                pauseTitle: 'Pause event',
+                enableTitle: 'Enable event',
+                moveUpTitle: 'Move up',
+                moveDownTitle: 'Move down',
+                deleteTitle: 'Delete event',
+                videosUnit: 'videos',
+                videoUnit: 'video',
+                fallbackBadge: 'Fallback active',
+                priorityLabel: 'Priority (Weight)',
+                priorityShort: 'Prio',
+                priorityHint: 'Higher value = higher priority on overlapping dates. Ties use list order (top wins).',
+                prioLow: 'Low (-10)',
+                prioNormal: 'Normal (0)',
+                prioHigh: 'High (10)',
+                prioCritical: 'Critical (20)',
+                sortByPriority: 'Sort by Priority',
+                sortedByPriority: 'Sorted by priority',
+                overlappedByWarning: 'Overlap — higher priority:',
+                shadowedWarning: 'Never active — overridden by:',
+                syncNow: 'Sync Now',
+                syncing: 'Syncing…',
+                testPlex: 'Test Plex',
+                testing: 'Testing…',
+                syncedAt: 'Synced at',
+                notSyncedYet: 'Not synced yet',
+                syncStatusSubReady: 'Awaiting first sync',
+                syncStatusSubOk: 'Plex updated successfully',
+                syncFailed: 'Sync failed',
+                syncSuccess: 'Plex pre-rolls synced',
+                savedSyncWarning: 'Saved, but Plex sync failed:',
+                plexConnected: 'Connected to Plex:',
+                plexError: 'Plex connection failed:',
+                activeFilesTitle: 'Active Plex Pre-Roll Files',
+                noActiveFiles: 'No matching video files found.',
+                viewFiles: 'View files',
+                hideFiles: 'Hide files',
+                yearScheduleTitle: 'Annual Coverage',
+                legendToday: 'Active today',
+                legendScheduled: 'Event',
+                legendDefault: 'Default',
                 namePlaceholder: 'e.g. Christmas',
-                startPlaceholder: '',
-                endPlaceholder: '',
-                folderPlaceholder: 'e.g. /xmas',
-                defaultPlaceholder: 'e.g. /',
                 loadError: 'Failed to load config',
                 eventCreated: 'Event created',
                 eventUpdated: 'Event updated',
@@ -601,27 +1478,37 @@
                 eventDeleted: 'Event deleted',
                 deleteError: 'Failed to delete',
                 moveError: 'Failed to move',
+                toggleError: 'Failed to toggle event',
                 defaultUpdated: 'Default pre-rolls updated',
-                deleteConfirm: 'Really delete event',
+                deleteConfirm: 'Delete event',
                 loading: 'Loading…',
             },
             de: {
+                eyebrowActive: 'Aktive Regel',
+                eyebrowMedia: 'Aktive Pre-Rolls',
+                eyebrowSync: 'Plex-Sync',
                 defaultTitle: 'Standard Pre-Rolls',
                 edit: 'Bearbeiten',
-                defaultLabel: 'Ordner (wenn kein Event aktiv ist)',
+                defaultLabel: 'Fallback, wenn kein Event aktiv ist',
                 eventsTitle: 'Events',
-                newEvent: '+ Neues Event',
-                noEvents: 'Keine Events konfiguriert.',
+                newEvent: 'Neues Event',
+                noEvents: 'Noch keine Events konfiguriert.',
                 createFirst: 'Erstes Event erstellen',
                 newEventTitle: 'Neues Event',
                 editEventTitle: 'Event bearbeiten',
                 name: 'Name',
                 startLabel: 'Start',
                 endLabel: 'Ende',
-                startHint: '',
-                endHint: '',
+                crossYearHint: 'Jahresübergreifende Zeiträume (z. B. 31. Dez → 02. Jan) werden automatisch unterstützt.',
+                playMode: 'Abspielmodus',
+                statusFieldLabel: 'Status',
+                modeRandomOption: 'Zufällig (;)',
+                modeSequentialOption: 'Nacheinander (,)',
+                modeRandomShort: 'Zufällig',
+                modeSequentialShort: 'Nacheinander',
+                eventEnabledLabel: 'Event aktiviert',
                 folder: 'Ordner',
-                folderHint: 'Aus verfügbaren Ordnern wählen oder eigenen Pfad eingeben',
+                folderHint: 'Aus verfügbaren Ordnern wählen oder eigenen Pfad eingeben.',
                 cancel: 'Abbrechen',
                 save: 'Speichern',
                 add: 'Hinzufügen',
@@ -630,15 +1517,52 @@
                 folderRequired: 'Mindestens ein Ordner ist erforderlich',
                 editDefaultTitle: 'Standard Pre-Rolls bearbeiten',
                 defaultFolderHint: 'Aus verfügbaren Ordnern wählen oder eigenen Pfad eingeben.',
-                activeEvent: 'Aktives Event:',
-                noActive: 'Kein Event aktiv —',
-                defaultUsed: 'Standard Pre-Rolls werden verwendet',
+                defaultName: 'Standard-Fallback',
+                defaultSub: 'Heute ist kein Event aktiv',
+                eventRuleSub: 'Über Zeitplan aktiv',
                 active: 'Aktiv',
+                paused: 'Pausiert',
+                pauseTitle: 'Event pausieren',
+                enableTitle: 'Event aktivieren',
+                moveUpTitle: 'Nach oben',
+                moveDownTitle: 'Nach unten',
+                deleteTitle: 'Event löschen',
+                videosUnit: 'Videos',
+                videoUnit: 'Video',
+                fallbackBadge: 'Fallback aktiv',
+                priorityLabel: 'Priorität (Gewichtung)',
+                priorityShort: 'Prio',
+                priorityHint: 'Höherer Wert = wichtiger bei Datumsüberschneidungen. Bei Gleichstand zählt die Reihenfolge (oben gewinnt).',
+                prioLow: 'Niedrig (-10)',
+                prioNormal: 'Normal (0)',
+                prioHigh: 'Hoch (10)',
+                prioCritical: 'Sehr hoch (20)',
+                sortByPriority: 'Nach Priorität sortieren',
+                sortedByPriority: 'Nach Priorität sortiert',
+                overlappedByWarning: 'Überschneidung — höhere Priorität:',
+                shadowedWarning: 'Nie aktiv — überstimmt von:',
+                syncNow: 'Jetzt syncen',
+                syncing: 'Synce…',
+                testPlex: 'Plex testen',
+                testing: 'Teste…',
+                syncedAt: 'Synchronisiert',
+                notSyncedYet: 'Noch kein Sync',
+                syncStatusSubReady: 'Wartet auf ersten Sync',
+                syncStatusSubOk: 'Plex erfolgreich aktualisiert',
+                syncFailed: 'Sync fehlgeschlagen',
+                syncSuccess: 'Plex Pre-Rolls synchronisiert',
+                savedSyncWarning: 'Gespeichert, aber Plex-Sync fehlgeschlagen:',
+                plexConnected: 'Mit Plex verbunden:',
+                plexError: 'Plex-Verbindung fehlgeschlagen:',
+                activeFilesTitle: 'Aktive Plex Pre-Roll-Dateien',
+                noActiveFiles: 'Keine passenden Videodateien gefunden.',
+                viewFiles: 'Dateien anzeigen',
+                hideFiles: 'Ausblenden',
+                yearScheduleTitle: 'Jahresabdeckung',
+                legendToday: 'Heute aktiv',
+                legendScheduled: 'Event',
+                legendDefault: 'Standard',
                 namePlaceholder: 'z.B. Weihnachten',
-                startPlaceholder: '',
-                endPlaceholder: '',
-                folderPlaceholder: 'z.B. /xmas',
-                defaultPlaceholder: 'z.B. /',
                 loadError: 'Fehler beim Laden der Konfiguration',
                 eventCreated: 'Event erstellt',
                 eventUpdated: 'Event aktualisiert',
@@ -647,6 +1571,7 @@
                 eventDeleted: 'Event gelöscht',
                 deleteError: 'Fehler beim Löschen',
                 moveError: 'Fehler beim Verschieben',
+                toggleError: 'Fehler beim Umschalten',
                 defaultUpdated: 'Standard Pre-Rolls aktualisiert',
                 deleteConfirm: 'Event wirklich löschen',
                 loading: 'Lade…',
@@ -660,9 +1585,14 @@
         function setLang(lang) {
             currentLang = lang;
             localStorage.setItem('prerollarr-lang', lang);
-            document.getElementById('langSelect').value = lang;
+            updateLangToggle();
             applyI18n();
             render();
+        }
+
+        function updateLangToggle() {
+            document.getElementById('langBtnEn').classList.toggle('active', currentLang === 'en');
+            document.getElementById('langBtnDe').classList.toggle('active', currentLang === 'de');
         }
 
         function applyI18n() {
@@ -674,49 +1604,79 @@
                 const key = el.getAttribute('data-i18n-placeholder');
                 el.placeholder = t(key);
             });
-            // Placeholders
             const nameEl = document.getElementById('eventName');
             if (nameEl) nameEl.placeholder = t('namePlaceholder');
-            const customEl = document.getElementById('eventFolderCustom');
-            if (customEl) customEl.placeholder = t('customFolderPlaceholder');
-            const defCustomEl = document.getElementById('defaultFolderCustom');
-            if (defCustomEl) defCustomEl.placeholder = t('customFolderPlaceholder');
         }
 
-        // ——— Date helpers ———
-        // Config stores YYYY-MM-DD, input fields use DD.MM, display uses "DD. MonthName"
+        // ——— Date & Format Helpers ———
         const MONTH_NAMES = {
-            en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
-            de: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
+            en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+            de: ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'],
         };
 
         function configDateToDisplay(configDate) {
-            // "YYYY-MM-DD" → "01. January"
-            const parts = configDate.replace('YYYY-', '').split('-'); // ["MM", "DD"]
-            const monthIdx = parseInt(parts[0], 10) - 1;
-            const day = parts[1];
+            const parts = String(configDate || '').split('-');
+            if (parts.length !== 3) return String(configDate || '');
+            const monthIdx = parseInt(parts[1], 10) - 1;
+            const day = parts[2];
             const months = MONTH_NAMES[currentLang] || MONTH_NAMES.en;
-            return day + '. ' + months[monthIdx];
+            if (monthIdx < 0 || monthIdx >= months.length) return String(configDate || '');
+            return `${day}. ${months[monthIdx]}`;
         }
 
         function configDateToInput(configDate) {
-            // "YYYY-MM-DD" → "2026-MM-DD" (for date input type=date, needs full date)
             const year = new Date().getFullYear();
-            return configDate.replace('YYYY', String(year));
+            return String(configDate || '').replace('YYYY', String(year));
         }
 
         function inputDateToConfig(inputDate) {
-            // "2026-MM-DD" → "YYYY-MM-DD"
-            return 'YYYY' + inputDate.substring(4);
+            return 'YYYY' + String(inputDate || '').substring(4);
+        }
+
+        function formatSyncTime(isoStr) {
+            if (!isoStr) return '';
+            const dt = new Date(isoStr);
+            if (Number.isNaN(dt.getTime())) return isoStr;
+            return dt.toLocaleTimeString(currentLang === 'de' ? 'de-DE' : 'en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+            });
+        }
+
+        function formatVideoCount(count) {
+            return `${count} ${count === 1 ? t('videoUnit') : t('videosUnit')}`;
+        }
+
+        function formatModeLabel(mode) {
+            return mode === 'sequential' ? t('modeSequentialShort') : t('modeRandomShort');
+        }
+
+        function formatModeIcon(mode) {
+            return mode === 'sequential' ? ICONS.listOrdered : ICONS.shuffle;
+        }
+
+        function formatPriorityBadge(priority) {
+            const sign = priority > 0 ? `+${priority}` : String(priority);
+            if (priority > 0) return { cls: 'pill-prio-high', text: `${t('priorityShort')} ${sign}` };
+            if (priority < 0) return { cls: 'pill-prio-low', text: `${t('priorityShort')} ${sign}` };
+            return { cls: 'pill-prio-normal', text: `${t('priorityShort')} 0` };
         }
 
         // ——— State ———
         let events = [];
         let defaultPatterns = ['/'];
+        let defaultMode = 'random';
+        let defaultFileCount = 0;
         let activeIndex = -1;
+        let activeFiles = [];
+        let fallbackReason = null;
+        let syncState = {};
         let availableFolders = ['/'];
+        let folderCounts = {};
         let eventSelectedFolders = [];
         let defaultSelectedFolders = [];
+        let previewOpen = false;
+        let toastTimer = null;
 
         // ——— Load ———
         async function loadData() {
@@ -729,70 +1689,342 @@
                 const fData = await foldersRes.json();
                 events = data.events || [];
                 defaultPatterns = data.always || ['/'];
+                defaultMode = data.always_mode || 'random';
+                defaultFileCount = data.always_file_count ?? 0;
                 activeIndex = data.active_index;
+                activeFiles = data.active_files || [];
+                fallbackReason = data.fallback_reason || null;
+                syncState = data.sync_state || {};
                 availableFolders = fData.folders || ['/'];
+                folderCounts = fData.folder_counts || {};
                 render();
             } catch (e) {
-                showToast(t('loadError'), true);
+                showToast(t('loadError'), 'error');
             }
+        }
+
+        // ——— 12-Month Schedule Helpers ———
+        function parseEventDateForYear(dateStr, year) {
+            const parts = String(dateStr || '').split('-');
+            if (parts.length !== 3) return null;
+            const y = parts[0] === 'YYYY' ? year : parseInt(parts[0], 10);
+            const m = parseInt(parts[1], 10);
+            let d = parseInt(parts[2], 10);
+            if (Number.isNaN(y) || Number.isNaN(m) || Number.isNaN(d)) return null;
+            const isLeap = (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
+            if (m === 2 && d === 29 && !isLeap) d = 28;
+            return new Date(y, m - 1, d);
+        }
+
+        function dateMatchesEvent(dayObj, ev) {
+            if (!ev || ev.enabled === false) return false;
+            const start = parseEventDateForYear(ev.start_date, dayObj.getFullYear());
+            const end = parseEventDateForYear(ev.end_date, dayObj.getFullYear());
+            if (!start || !end) return false;
+            if (start <= end) return dayObj >= start && dayObj <= end;
+            return dayObj >= start || dayObj <= end;
+        }
+
+        function renderYearRuler() {
+            const monthsEl = document.getElementById('rulerMonths');
+            const trackEl = document.getElementById('rulerTrack');
+            const titleEl = document.getElementById('rulerTitle');
+
+            const now = new Date();
+            const year = now.getFullYear();
+            titleEl.textContent = `${t('yearScheduleTitle')} · ${year}`;
+
+            const monthNames = MONTH_NAMES[currentLang] || MONTH_NAMES.en;
+            monthsEl.innerHTML = monthNames.map(m => `<span>${escapeHtml(m)}</span>`).join('');
+
+            const startOfYear = new Date(year, 0, 1);
+            const endOfYear = new Date(year, 11, 31);
+            const totalDays = Math.round((endOfYear - startOfYear) / 86400000) + 1;
+
+            // Compute winning event index per day
+            const winners = new Array(totalDays).fill(-1);
+            for (let d = 0; d < totalDays; d++) {
+                const dayObj = new Date(year, 0, 1 + d);
+                let bestIdx = -1;
+                let bestPrio = -Infinity;
+                for (let i = 0; i < events.length; i++) {
+                    if (!dateMatchesEvent(dayObj, events[i])) continue;
+                    const prio = events[i].priority ?? 0;
+                    if (bestIdx === -1 || prio > bestPrio) {
+                        bestIdx = i;
+                        bestPrio = prio;
+                    }
+                }
+                winners[d] = bestIdx;
+            }
+
+            // Group contiguous days
+            const segments = [];
+            for (let d = 0; d < totalDays; d++) {
+                const w = winners[d];
+                if (segments.length > 0 && segments[segments.length - 1].winner === w) {
+                    segments[segments.length - 1].endDay = d;
+                } else {
+                    segments.push({ winner: w, startDay: d, endDay: d });
+                }
+            }
+
+            const palette = ['#485266', '#5c667a', '#6f6554', '#4e635d', '#62566e', '#566475'];
+            const todayIdx = Math.floor((new Date(year, now.getMonth(), now.getDate()) - startOfYear) / 86400000);
+            const todayPct = ((todayIdx + 0.5) / totalDays) * 100;
+
+            const fmtDay = (dayOffset) => {
+                const dt = new Date(year, 0, 1 + dayOffset);
+                const dd = String(dt.getDate()).padStart(2, '0');
+                return `${dd}. ${monthNames[dt.getMonth()]}`;
+            };
+
+            const segHtml = segments.map(seg => {
+                const span = seg.endDay - seg.startDay + 1;
+                const widthPct = (span / totalDays) * 100;
+                const rangeLabel = seg.startDay === seg.endDay
+                    ? fmtDay(seg.startDay)
+                    : `${fmtDay(seg.startDay)} – ${fmtDay(seg.endDay)}`;
+
+                if (seg.winner === -1) {
+                    const tip = `${t('defaultTitle')} · ${rangeLabel}`;
+                    return `<div class="ruler-seg" style="width:${widthPct.toFixed(4)}%; background:#202026;" title="${escapeHtml(tip)}"></div>`;
+                }
+
+                const ev = events[seg.winner];
+                const isTodayWinner = seg.winner === activeIndex;
+                const bg = isTodayWinner ? 'var(--amber)' : palette[seg.winner % palette.length];
+                const tip = `${ev.name} (${t('priorityShort')} ${ev.priority ?? 0}) · ${rangeLabel}`;
+                return `<div class="ruler-seg clickable" style="width:${widthPct.toFixed(4)}%; background:${bg};" title="${escapeHtml(tip)}" onclick="scrollToEvent(${seg.winner})"></div>`;
+            }).join('');
+
+            trackEl.innerHTML = `${segHtml}<div class="ruler-today" style="left:${todayPct.toFixed(3)}%;"></div>`;
+        }
+
+        function scrollToEvent(index) {
+            const card = document.querySelector(`.event-card[data-index="${index}"]`);
+            if (!card) return;
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            card.classList.add('flash-highlight');
+            setTimeout(() => card.classList.remove('flash-highlight'), 1400);
         }
 
         // ——— Render ———
         function render() {
             applyI18n();
+            updateLangToggle();
 
-            // Default
-            document.getElementById('defaultPatterns').textContent = defaultPatterns.join(', ');
+            // Studio Status Panel
+            const hasActiveEvent = activeIndex >= 0 && events[activeIndex];
+            const activeName = hasActiveEvent ? events[activeIndex].name : t('defaultName');
+            const activeSub = hasActiveEvent ? t('eventRuleSub') : t('defaultSub');
+            const activeDotClass = hasActiveEvent ? 'ok' : 'amber';
+            const activeMode = hasActiveEvent ? (events[activeIndex].mode || 'random') : defaultMode;
 
-            // Status bar
-            const statusBar = document.getElementById('statusBar');
-            if (activeIndex >= 0 && events[activeIndex]) {
-                statusBar.innerHTML = `<span>${t('activeEvent')} <span class="active-event">${escapeHtml(events[activeIndex].name)}</span></span>`;
-            } else {
-                statusBar.innerHTML = `<span>${t('noActive')} <span class="active-event">${t('defaultUsed')}</span></span>`;
+            const fallbackHtml = fallbackReason
+                ? `<span class="pill pill-warn" title="${escapeHtml(fallbackReason)}">${ICONS.warn} ${escapeHtml(t('fallbackBadge'))}</span>`
+                : '';
+
+            let syncDotClass = '';
+            let syncHeadline = t('notSyncedYet');
+            let syncSub = t('syncStatusSubReady');
+            if (syncState && syncState.last_sync) {
+                const timeStr = formatSyncTime(syncState.last_sync);
+                if (syncState.last_success) {
+                    syncDotClass = 'ok';
+                    syncHeadline = `${t('syncedAt')} ${timeStr}`;
+                    syncSub = t('syncStatusSubOk');
+                } else {
+                    syncDotClass = 'err';
+                    syncHeadline = `${t('syncFailed')} · ${timeStr}`;
+                    syncSub = syncState.last_error || t('syncFailed');
+                }
             }
 
-            // Events
+            document.getElementById('statusGrid').innerHTML = `
+                <div class="status-cell">
+                    <span class="eyebrow">${escapeHtml(t('eyebrowActive'))}</span>
+                    <div class="status-value">
+                        <span class="status-dot ${activeDotClass}"></span>
+                        <span>${escapeHtml(activeName)}</span>
+                        ${fallbackHtml}
+                    </div>
+                    <div class="status-sub">${escapeHtml(activeSub)}</div>
+                </div>
+                <div class="status-cell">
+                    <span class="eyebrow">${escapeHtml(t('eyebrowMedia'))}</span>
+                    <div class="status-value">
+                        <span>${escapeHtml(formatVideoCount(activeFiles.length))}</span>
+                        <span class="pill pill-neutral">${formatModeIcon(activeMode)} ${escapeHtml(formatModeLabel(activeMode))}</span>
+                    </div>
+                    <div class="status-sub">
+                        <button type="button" class="link-btn" onclick="togglePreview()">
+                            ${escapeHtml(previewOpen ? t('hideFiles') : t('viewFiles'))} ${previewOpen ? '▴' : '▾'}
+                        </button>
+                    </div>
+                </div>
+                <div class="status-cell">
+                    <span class="eyebrow">${escapeHtml(t('eyebrowSync'))}</span>
+                    <div class="status-value">
+                        <span class="status-dot ${syncDotClass}"></span>
+                        <span>${escapeHtml(syncHeadline)}</span>
+                    </div>
+                    <div class="status-sub" title="${escapeHtml(syncSub)}">${escapeHtml(syncSub)}</div>
+                </div>
+            `;
+
+            // Preview drawer
+            const previewDrawer = document.getElementById('previewDrawer');
+            const previewList = document.getElementById('previewList');
+            previewDrawer.classList.toggle('open', previewOpen);
+            if (activeFiles.length === 0) {
+                previewList.innerHTML = `<li style="color: var(--text-muted)">${escapeHtml(t('noActiveFiles'))}</li>`;
+            } else {
+                previewList.innerHTML = activeFiles.map(f => `<li>${escapeHtml(f)}</li>`).join('');
+            }
+
+            // Default card
+            document.getElementById('defaultPatterns').innerHTML = defaultPatterns
+                .map(p => `<span class="code-chip">${escapeHtml(p)}</span>`)
+                .join('');
+            const defCountPill = defaultFileCount > 0
+                ? `<span class="pill pill-neutral">${ICONS.film} ${escapeHtml(formatVideoCount(defaultFileCount))}</span>`
+                : `<span class="pill pill-warn">${ICONS.warn} ${escapeHtml(formatVideoCount(0))}</span>`;
+            document.getElementById('defaultBadges').innerHTML = `
+                <span class="pill pill-neutral">${formatModeIcon(defaultMode)} ${escapeHtml(formatModeLabel(defaultMode))}</span>
+                ${defCountPill}
+            `;
+
+            // Events count & 12-Month Ruler
+            document.getElementById('eventsCount').textContent = String(events.length);
+            renderYearRuler();
+
+            // Events list
             const grid = document.getElementById('eventsGrid');
             if (events.length === 0) {
                 grid.innerHTML = `<div class="empty-state">
-      <p>${t('noEvents')}</p>
-      <button class="btn btn-primary" onclick="openModal()">${t('createFirst')}</button>
-    </div>`;
+                    <p>${escapeHtml(t('noEvents'))}</p>
+                    <button class="btn btn-primary btn-sm" onclick="openModal()">${escapeHtml(t('createFirst'))}</button>
+                </div>`;
                 return;
             }
 
             grid.innerHTML = events.map((ev, i) => {
                 const isActive = i === activeIndex;
+                const isEnabled = ev.enabled !== false;
+                const fileCount = ev.file_count ?? 0;
+                const mode = ev.mode || 'random';
+                const priority = ev.priority ?? 0;
+                const prioBadge = formatPriorityBadge(priority);
+                const overlappedBy = ev.overlapped_by || [];
+                const completelyShadowed = Boolean(ev.completely_shadowed);
                 const startDisplay = configDateToDisplay(ev.start_date);
                 const endDisplay = configDateToDisplay(ev.end_date);
                 const patterns = (ev.patterns || []).join(', ');
-                return `<div class="event-card${isActive ? ' active' : ''}" data-index="${i}" draggable="true">
-      <div class="drag-handle" title="Drag to reorder">⠿</div>
-      <div class="event-info">
-        <h3>
-          ${escapeHtml(ev.name)}
-          ${isActive ? `<span class="badge">${t('active')}</span>` : ''}
-        </h3>
-        <div class="event-meta">
-          <span>📅 ${startDisplay} → ${endDisplay}</span>
-          <span>📁 ${escapeHtml(patterns)}</span>
-        </div>
-      </div>
-      <div class="event-actions">
-        <button class="btn btn-secondary btn-sm" onclick="editEvent(${i})">${t('edit')}</button>
-        <button class="btn btn-danger btn-sm" onclick="deleteEvent(${i})">✕</button>
-      </div>
-    </div>`;
+
+                let overlapHtml = '';
+                if (completelyShadowed && overlappedBy.length > 0) {
+                    overlapHtml = `<div class="overlap-notice shadowed">${ICONS.ban} <span>${escapeHtml(t('shadowedWarning'))} ${overlappedBy.map(escapeHtml).join(', ')}</span></div>`;
+                } else if (overlappedBy.length > 0) {
+                    overlapHtml = `<div class="overlap-notice">${ICONS.warn} <span>${escapeHtml(t('overlappedByWarning'))} ${overlappedBy.map(escapeHtml).join(', ')}</span></div>`;
+                }
+
+                const videoHtml = fileCount > 0
+                    ? `<span class="meta-item">${ICONS.film} <span>${escapeHtml(formatVideoCount(fileCount))}</span></span>`
+                    : `<span class="meta-item meta-warn">${ICONS.warn} <span>${escapeHtml(formatVideoCount(0))}</span></span>`;
+
+                return `<article class="event-card${isActive ? ' active' : ''}${!isEnabled ? ' paused' : ''}" data-index="${i}" draggable="true">
+                    <div class="drag-handle" title="Drag to reorder">${ICONS.grip}</div>
+                    <div class="event-main">
+                        <div class="event-title-row">
+                            <span class="event-name">${escapeHtml(ev.name)}</span>
+                            ${isActive ? `<span class="pill pill-active">${escapeHtml(t('active'))}</span>` : ''}
+                            ${!isEnabled ? `<span class="pill pill-paused">${escapeHtml(t('paused'))}</span>` : ''}
+                            <span class="pill ${prioBadge.cls}">${escapeHtml(prioBadge.text)}</span>
+                        </div>
+                        <div class="event-meta">
+                            <span class="meta-item meta-date">${ICONS.calendar} <span>${escapeHtml(startDisplay)} — ${escapeHtml(endDisplay)}</span></span>
+                            <span class="meta-item">${ICONS.folder} <span class="meta-path">${escapeHtml(patterns)}</span></span>
+                            ${videoHtml}
+                            <span class="meta-item">${formatModeIcon(mode)} <span>${escapeHtml(formatModeLabel(mode))}</span></span>
+                        </div>
+                        ${overlapHtml}
+                    </div>
+                    <div class="event-actions">
+                        <button type="button" class="btn-icon" onclick="moveEvent(${i}, -1)" ${i === 0 ? 'disabled' : ''} title="${escapeHtml(t('moveUpTitle'))}">${ICONS.up}</button>
+                        <button type="button" class="btn-icon" onclick="moveEvent(${i}, 1)" ${i === events.length - 1 ? 'disabled' : ''} title="${escapeHtml(t('moveDownTitle'))}">${ICONS.down}</button>
+                        <button type="button" class="btn-icon" onclick="toggleEvent(${i})" title="${escapeHtml(isEnabled ? t('pauseTitle') : t('enableTitle'))}">${isEnabled ? ICONS.pause : ICONS.play}</button>
+                        <button type="button" class="btn-icon" onclick="editEvent(${i})" title="${escapeHtml(t('edit'))}">${ICONS.pencil}</button>
+                        <button type="button" class="btn-icon danger" onclick="deleteEvent(${i})" title="${escapeHtml(t('deleteTitle'))}">${ICONS.trash}</button>
+                    </div>
+                </article>`;
             }).join('');
 
             initDragAndDrop();
         }
 
+        function togglePreview() {
+            previewOpen = !previewOpen;
+            render();
+        }
+
         function escapeHtml(str) {
             const d = document.createElement('div');
-            d.textContent = str;
+            d.textContent = str == null ? '' : String(str);
             return d.innerHTML;
+        }
+
+        function notifySyncOutcome(resData, successMessage) {
+            if (resData && resData.sync && !resData.sync.ok) {
+                const detail = resData.sync.error ? ` ${resData.sync.error}` : '';
+                showToast(`${t('savedSyncWarning')}${detail}`, 'warning');
+            } else if (successMessage) {
+                showToast(successMessage, 'success');
+            }
+        }
+
+        // ——— Manual Sync & Plex Test ———
+        async function syncNow() {
+            const btn = document.getElementById('syncNowBtn');
+            const label = btn.querySelector('span');
+            btn.disabled = true;
+            if (label) label.textContent = t('syncing');
+            try {
+                const res = await fetch(`${API}/api/sync`, { method: 'POST' });
+                const data = await res.json();
+                if (data.ok) {
+                    showToast(`${t('syncSuccess')} (${data.sync.files_count})`, 'success');
+                } else {
+                    showToast(`${t('syncFailed')}: ${data.sync?.error || ''}`, 'error');
+                }
+                await loadData();
+            } catch (err) {
+                showToast(t('networkError'), 'error');
+            } finally {
+                btn.disabled = false;
+                if (label) label.textContent = t('syncNow');
+            }
+        }
+
+        async function testPlex() {
+            const btn = document.getElementById('testPlexBtn');
+            const label = btn.querySelector('span');
+            btn.disabled = true;
+            if (label) label.textContent = t('testing');
+            try {
+                const res = await fetch(`${API}/api/test-plex`, { method: 'POST' });
+                const data = await res.json();
+                if (data.ok) {
+                    showToast(`${t('plexConnected')} ${data.server_name}`, 'success');
+                } else {
+                    showToast(`${t('plexError')} ${data.error || ''}`, 'error');
+                }
+            } catch (err) {
+                showToast(t('networkError'), 'error');
+            } finally {
+                btn.disabled = false;
+                if (label) label.textContent = t('testPlex');
+            }
         }
 
         // ——— Drag & Drop ———
@@ -811,13 +2043,13 @@
         }
 
         function onDragStart(e) {
-            dragSrcIndex = parseInt(this.dataset.index);
+            dragSrcIndex = parseInt(this.dataset.index, 10);
             this.classList.add('dragging');
             e.dataTransfer.effectAllowed = 'move';
             e.dataTransfer.setData('text/plain', dragSrcIndex);
         }
 
-        function onDragEnd(e) {
+        function onDragEnd() {
             this.classList.remove('dragging');
             document.querySelectorAll('.event-card').forEach(c => c.classList.remove('drag-over'));
         }
@@ -829,20 +2061,20 @@
 
         function onDragEnter(e) {
             e.preventDefault();
-            const targetIndex = parseInt(this.dataset.index);
+            const targetIndex = parseInt(this.dataset.index, 10);
             if (targetIndex !== dragSrcIndex) {
                 this.classList.add('drag-over');
             }
         }
 
-        function onDragLeave(e) {
+        function onDragLeave() {
             this.classList.remove('drag-over');
         }
 
         async function onDrop(e) {
             e.preventDefault();
             this.classList.remove('drag-over');
-            const targetIndex = parseInt(this.dataset.index);
+            const targetIndex = parseInt(this.dataset.index, 10);
             if (targetIndex === dragSrcIndex || dragSrcIndex === null) return;
 
             try {
@@ -851,11 +2083,78 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ from: dragSrcIndex, to: targetIndex }),
                 });
-                if (res.ok) await loadData();
+                const data = await res.json();
+                if (res.ok) {
+                    notifySyncOutcome(data, null);
+                    await loadData();
+                } else {
+                    showToast(data.error || t('moveError'), 'error');
+                }
             } catch (err) {
-                showToast(t('moveError'), true);
+                showToast(t('moveError'), 'error');
             }
             dragSrcIndex = null;
+        }
+
+        async function moveEvent(index, direction) {
+            try {
+                const res = await fetch(`${API}/api/events/${index}/move`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ direction }),
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    notifySyncOutcome(data, null);
+                    await loadData();
+                } else {
+                    showToast(data.error || t('moveError'), 'error');
+                }
+            } catch (err) {
+                showToast(t('moveError'), 'error');
+            }
+        }
+
+        async function toggleEvent(index) {
+            try {
+                const res = await fetch(`${API}/api/events/${index}/toggle`, { method: 'POST' });
+                const data = await res.json();
+                if (res.ok) {
+                    notifySyncOutcome(data, null);
+                    await loadData();
+                } else {
+                    showToast(data.error || t('toggleError'), 'error');
+                }
+            } catch (err) {
+                showToast(t('networkError'), 'error');
+            }
+        }
+
+        async function sortEventsByPriority() {
+            try {
+                const res = await fetch(`${API}/api/events/sort-by-priority`, { method: 'POST' });
+                const data = await res.json();
+                if (res.ok) {
+                    notifySyncOutcome(data, t('sortedByPriority'));
+                    await loadData();
+                } else {
+                    showToast(data.error || t('moveError'), 'error');
+                }
+            } catch (err) {
+                showToast(t('networkError'), 'error');
+            }
+        }
+
+        function setPriorityPreset(val) {
+            document.getElementById('eventPriority').value = String(val);
+            syncPriorityPresets();
+        }
+
+        function syncPriorityPresets() {
+            const val = parseInt(document.getElementById('eventPriority').value, 10);
+            document.querySelectorAll('#prioPresets .prio-preset-btn').forEach(btn => {
+                btn.classList.toggle('active', parseInt(btn.dataset.prio, 10) === val);
+            });
         }
 
         // ——— Event CRUD ———
@@ -870,11 +2169,18 @@
                 document.getElementById('eventName').value = ev.name;
                 document.getElementById('startDate').value = configDateToInput(ev.start_date);
                 document.getElementById('endDate').value = configDateToInput(ev.end_date);
+                document.getElementById('eventMode').value = ev.mode || 'random';
+                document.getElementById('eventEnabled').checked = ev.enabled !== false;
+                document.getElementById('eventPriority').value = ev.priority ?? 0;
                 eventSelectedFolders = [...(ev.patterns || [])];
             } else {
                 document.getElementById('modalTitle').textContent = t('newEventTitle');
+                document.getElementById('eventMode').value = 'random';
+                document.getElementById('eventEnabled').checked = true;
+                document.getElementById('eventPriority').value = 0;
                 eventSelectedFolders = [];
             }
+            syncPriorityPresets();
             populateFolderSelect('eventFolderSelect');
             renderFolderTags('event');
             document.getElementById('modalOverlay').classList.add('open');
@@ -890,45 +2196,41 @@
 
         async function saveEvent(e) {
             e.preventDefault();
-            const index = parseInt(document.getElementById('editIndex').value);
+            const index = parseInt(document.getElementById('editIndex').value, 10);
             const name = document.getElementById('eventName').value.trim();
             const startDate = inputDateToConfig(document.getElementById('startDate').value);
             const endDate = inputDateToConfig(document.getElementById('endDate').value);
+            const mode = document.getElementById('eventMode').value;
+            const enabled = document.getElementById('eventEnabled').checked;
+            const priority = parseInt(document.getElementById('eventPriority').value, 10);
             const patterns = [...eventSelectedFolders];
 
             if (patterns.length === 0) {
-                showToast(t('folderRequired') || 'At least one folder is required', true);
+                showToast(t('folderRequired'), 'error');
                 return;
             }
 
-            const eventData = { name, start_date: startDate, end_date: endDate, patterns };
+            const eventData = { name, start_date: startDate, end_date: endDate, patterns, mode, priority, enabled };
 
             try {
-                let res;
-                if (index >= 0) {
-                    res = await fetch(`${API}/api/events/${index}`, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(eventData),
-                    });
-                } else {
-                    res = await fetch(`${API}/api/events`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(eventData),
-                    });
-                }
+                const url = index >= 0 ? `${API}/api/events/${index}` : `${API}/api/events`;
+                const method = index >= 0 ? 'PUT' : 'POST';
+                const res = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(eventData),
+                });
+                const resData = await res.json();
 
                 if (res.ok) {
                     closeModal();
-                    showToast(index >= 0 ? t('eventUpdated') : t('eventCreated'));
+                    notifySyncOutcome(resData, index >= 0 ? t('eventUpdated') : t('eventCreated'));
                     await loadData();
                 } else {
-                    const err = await res.json();
-                    showToast(err.error || t('saveError'), true);
+                    showToast(resData.error || t('saveError'), 'error');
                 }
             } catch (err) {
-                showToast(t('networkError'), true);
+                showToast(t('networkError'), 'error');
             }
         }
 
@@ -936,14 +2238,15 @@
             if (!confirm(`${t('deleteConfirm')} "${events[index].name}"?`)) return;
             try {
                 const res = await fetch(`${API}/api/events/${index}`, { method: 'DELETE' });
+                const resData = await res.json();
                 if (res.ok) {
-                    showToast(t('eventDeleted'));
+                    notifySyncOutcome(resData, t('eventDeleted'));
                     await loadData();
                 } else {
-                    showToast(t('deleteError'), true);
+                    showToast(resData.error || t('deleteError'), 'error');
                 }
             } catch (err) {
-                showToast(t('networkError'), true);
+                showToast(t('networkError'), 'error');
             }
         }
 
@@ -954,6 +2257,7 @@
         // ——— Default ———
         function editDefault() {
             defaultSelectedFolders = [...defaultPatterns];
+            document.getElementById('defaultMode').value = defaultMode || 'random';
             populateFolderSelect('defaultFolderSelect');
             renderFolderTags('default');
             document.getElementById('defaultModalOverlay').classList.add('open');
@@ -971,21 +2275,23 @@
             e.preventDefault();
             const patterns = [...defaultSelectedFolders];
             if (patterns.length === 0) patterns.push('/');
+            const mode = document.getElementById('defaultMode').value;
             try {
                 const res = await fetch(`${API}/api/always`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ patterns }),
+                    body: JSON.stringify({ patterns, mode }),
                 });
+                const resData = await res.json();
                 if (res.ok) {
                     closeDefaultModal();
-                    showToast(t('defaultUpdated'));
+                    notifySyncOutcome(resData, t('defaultUpdated'));
                     await loadData();
                 } else {
-                    showToast(t('saveError'), true);
+                    showToast(resData.error || t('saveError'), 'error');
                 }
             } catch (err) {
-                showToast(t('networkError'), true);
+                showToast(t('networkError'), 'error');
             }
         }
 
@@ -993,12 +2299,13 @@
         function populateFolderSelect(selectId) {
             const sel = document.getElementById(selectId);
             const current = selectId === 'eventFolderSelect' ? eventSelectedFolders : defaultSelectedFolders;
-            sel.innerHTML = `<option value="">${t('selectFolder')}</option>`;
+            sel.innerHTML = `<option value="">${escapeHtml(t('selectFolder'))}</option>`;
             availableFolders.forEach(f => {
                 if (!current.includes(f)) {
                     const opt = document.createElement('option');
                     opt.value = f;
-                    opt.textContent = f;
+                    const count = folderCounts[f];
+                    opt.textContent = count !== undefined ? `${f} (${count})` : f;
                     sel.appendChild(opt);
                 }
             });
@@ -1008,7 +2315,7 @@
             const container = document.getElementById(context === 'event' ? 'eventFolderTags' : 'defaultFolderTags');
             const folders = context === 'event' ? eventSelectedFolders : defaultSelectedFolders;
             container.innerHTML = folders.map((f, i) =>
-                `<span class="folder-tag">${escapeHtml(f)}<span class="remove-tag" onclick="removeFolder('${context}', ${i})">&times;</span></span>`
+                `<span class="folder-tag">${escapeHtml(f)}<span class="remove-tag" onclick="removeFolder('${context}', ${i})">${ICONS.close}</span></span>`
             ).join('');
         }
 
@@ -1021,6 +2328,13 @@
             if (!arr.includes(val)) arr.push(val);
             populateFolderSelect(selId);
             renderFolderTags(context);
+        }
+
+        function handleCustomFolderKey(e, context) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addCustomFolder(context);
+            }
         }
 
         function addCustomFolder(context) {
@@ -1046,15 +2360,33 @@
         }
 
         // ——— Toast ———
-        function showToast(msg, error = false) {
+        function showToast(msg, type = 'success') {
             const toast = document.getElementById('toast');
+            if (toastTimer) {
+                clearTimeout(toastTimer);
+                toastTimer = null;
+            }
             toast.textContent = msg;
-            toast.className = 'toast show' + (error ? ' error' : '');
-            setTimeout(() => toast.className = 'toast', 3000);
+            let cls = 'toast show';
+            if (type === true || type === 'error') cls += ' error';
+            else if (type === 'warning') cls += ' warning';
+            toast.className = cls;
+            toastTimer = setTimeout(() => {
+                toast.className = 'toast';
+                toastTimer = null;
+            }, 3500);
         }
 
+        // ——— Keyboard Shortcuts ———
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                closeModal();
+                closeDefaultModal();
+            }
+        });
+
         // ——— Init ———
-        document.getElementById('langSelect').value = currentLang;
+        updateLangToggle();
         applyI18n();
         loadData();
     </script>
