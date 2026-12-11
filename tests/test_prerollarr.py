@@ -346,6 +346,11 @@ class PreRollarrTestCase(unittest.TestCase):
         self.assertEqual(res_logo.content_type, 'image/png')
         res_logo.close()
 
+        res_fav = self.client.get('/favicon.ico')
+        self.assertEqual(res_fav.status_code, 200)
+        self.assertEqual(res_fav.content_type, 'image/png')
+        res_fav.close()
+
     def test_api_config_and_folders(self):
         res_cfg = self.client.get('/api/config')
         self.assertEqual(res_cfg.status_code, 200)

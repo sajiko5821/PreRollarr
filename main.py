@@ -640,6 +640,7 @@ def web_index():
 
 
 @app.route('/logo.png')
+@app.route('/favicon.ico')
 def web_logo():
     logo_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prerollarr_logo.png')
     if not os.path.isfile(logo_path):
