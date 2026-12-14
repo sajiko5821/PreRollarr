@@ -5,13 +5,15 @@
 #   Automates the Docker build process and pushes images to GHCR.
 #
 # TRIGGERS:
-#   - Pushes to 'main' or 'master' branches.
+#   - Pushes to 'main', 'master', or 'dev' branches.
 #   - Creation of Git tags (e.g., v1.0.0).
 #   - Pull Requests to 'main' (Build check only, no push).
+#   - Weekly schedule (Sundays 03:00 UTC) for base-image & OS security rebuilds.
+#   - Manual trigger via workflow_dispatch.
 #
 # TAGGING STRATEGY:
-#   - 'latest' (Only for main/master branch pushes)
-#   - '<short-sha>' (For every build, providing an immutable version)
+#   - 'latest' (Only for main/master branch pushes/schedules)
+#   - 'dev' (Only for dev branch pushes)
 #   - '<tag-name>' (When a Git tag is pushed)
 # ==============================================================================
 
@@ -23,6 +25,9 @@ on:
     tags: ["v*"]
   pull_request:
     branches: ["main"]
+  schedule:
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
 
 env:
   REGISTRY: ghcr.io
@@ -77,6 +82,8 @@ jobs:
           # Change this to 'webapp/' if your Dockerfile is in a subfolder
           context: .
           push: true
+          pull: true
+          no-cache: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
           platforms: linux/amd64,linux/arm64
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
